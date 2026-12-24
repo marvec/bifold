@@ -1,0 +1,93 @@
+# Bifold
+
+A native two-panel file manager for macOS in the spirit of Midnight Commander and Dos Navigator, with a real terminal under the panels.
+
+## Features
+
+**Panels**
+- Four views: list, tree, icons with image previews, and a preview of the file selected in the other panel (text, images, PDF, documents)
+- Tabs that remember their folder and view
+- Sortable, resizable, reorderable columns; folder sizes calculated on demand
+- Archives (zip, tar.\*, 7z, iso…) open like folders and can be changed in place; rar, cab and lha are read-only
+
+**File operations**
+- Midnight Commander style dialogs, usable entirely from the keyboard
+- Copy, move and rename with source masks (`*.tgz` → `*.tar.gz`), shell patterns or regular expressions, and a preview of the resulting names
+- Overwrite rules: all, older, none, smaller, size differs; also append, resume and keep both
+- Progress with speed and remaining time; skip, suspend, abort, or continue in the background
+- An existing file is replaced only once its new version is complete
+- Symbolic and hard links, permissions and owner
+
+**Terminal**
+- Runs zsh with your own startup files, prompt and completion
+- Tabs; the active panel and the shell follow each other's directory
+- Typing in a panel goes to the command line, as in mc
+
+**Looks**
+- Light and dark skins, following the system or fixed
+- Reuses your iTerm2 colour profiles and presets, for the terminal and for whole skins
+
+## Requirements
+
+- macOS 14 or later
+- To build: Xcode or its command line tools, with Swift 5.9 or later
+
+## Build
+
+```sh
+git clone https://github.com/marvec/bifold.git
+cd bifold
+./scripts/bundle.sh
+open build/Bifold.app
+```
+
+The app is signed ad hoc, not notarized. macOS may ask for access to folders such as Desktop and Documents, and may ask again after a rebuild.
+
+## Keys
+
+Press `F1` in the app for the complete list.
+
+| Key | Action |
+| --- | --- |
+| `Tab` | Switch panel |
+| `Enter` | Open, or run the typed command |
+| `Insert`, `⌃T`, `⇧↑` `⇧↓` | Mark files |
+| `+` `-` `*` | Select group, unselect group, invert marks |
+| `F2` | User menu |
+| `F3` / `F4` | View / edit in `$EDITOR` |
+| `F5` / `F6` / `⇧F6` | Copy / move / rename |
+| `F7` | Create directory |
+| `F8` / `⇧F8` | Move to Trash / delete permanently |
+| `F9` / `F10` | Menu / quit |
+| `⌃X` then `S` `V` `L` | Symbolic, relative symbolic, hard link |
+| `⌃X` then `C` / `J` | Permissions and owner / background jobs |
+| `⌃S` | Quick search |
+| `⌃Space` | Calculate folder size |
+| `⌃O` | Smaller or larger panels |
+| `⌘J` | Focus the terminal or the panels |
+| `⌘1` … `⌘4` | List, tree, icons, preview |
+| `⌘T` / `⌘⇧T` | New panel tab / new terminal tab |
+
+In dialogs: `Tab` and the arrows move, `Space` toggles, `Enter` confirms, `Esc` cancels. An underlined letter jumps to its control; in a text field, hold `⌘` or `⌥`. `⌥Tab` completes a path and `⌥↑` recalls earlier entries.
+
+If macOS uses the function keys for brightness and sound, hold `fn`, or turn on "Use F1, F2, etc. keys as standard function keys" in the Keyboard settings.
+
+## Customizing
+
+- **Skins:** put `*.json` skins or `*.itermcolors` files into `~/Library/Application Support/Bifold/Skins`. Settings can export the current skin as a starting point.
+- **User menu:** `F2` uses mc's menu format, read from `~/.config/mc/menu` if it exists, otherwise from `~/Library/Application Support/Bifold/menu`.
+
+## Development
+
+The project uses git-flow: work happens on `develop`, and `main` holds releases.
+
+- `./scripts/run-test.sh` builds and starts `BifoldTest.app`, a separate app with its own settings and automation hooks
+- `./scripts/make-icons.sh` rebuilds the app icon from `Resources/Icon`
+
+## Credits
+
+The terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) by Miguel de Icaza.
+
+## License
+
+[MIT](LICENSE)
