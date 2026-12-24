@@ -40,8 +40,19 @@ enum Automation {
             return
         }
         if cmd.hasPrefix("screen:") {
+            // A covered window's terminal doesn't draw: show the window for a moment, without focus and out of the mouse's way
+            w.ignoresMouseEvents = true
+            w.orderFrontRegardless()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                handle("capture:" + cmd.dropFirst(7), main: main)
+                w.orderBack(nil)
+                w.ignoresMouseEvents = false
+            }
+            return
+        }
+        if cmd.hasPrefix("capture:") {
             // screen:/path.png — every on-screen window of this app (menus included) over the main window's area
-            let path = String(cmd.dropFirst(7))
+            let path = String(cmd.dropFirst(8))
             func log(_ m: String) { try? m.write(toFile: path + ".log", atomically: true, encoding: .utf8) }
             typealias ArrFn = @convention(c) (CFArray, CGRect, UInt32) -> Unmanaged<CGImage>?
             guard let s2 = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray") else { log("dlsym"); return }

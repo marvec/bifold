@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         main.showAndLayout()
         installKeyMonitor()
         Automation.install(main: main)
-        NSApp.activate(ignoringOtherApps: true)
+        if !Automation.enabled { NSApp.activate(ignoringOtherApps: true) }      // tests must not take the keyboard away
     }
 
     /// The Dock icon follows the app's own light/dark theme (Finder shows the light .icns).
