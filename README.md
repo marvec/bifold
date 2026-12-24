@@ -2,6 +2,8 @@
 
 A native two-panel file manager for macOS in the spirit of Midnight Commander and Dos Navigator, with a real terminal under the panels.
 
+![Two panels, a file list and image icons, above a terminal](docs/panels.png)
+
 ## Features
 
 **Panels**
@@ -26,6 +28,16 @@ A native two-panel file manager for macOS in the spirit of Midnight Commander an
 **Looks**
 - Light and dark skins, following the system or fixed
 - Reuses your iTerm2 colour profiles and presets, for the terminal and for whole skins
+
+## Screenshots
+
+Copying with a source mask, with a preview of the new names:
+
+![The copy dialog](docs/copy-dialog.png)
+
+The light skin, with icons on the left and a preview panel on the right:
+
+![Icons and a preview panel in the light skin](docs/preview-light.png)
 
 ## Requirements
 
