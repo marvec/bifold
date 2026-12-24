@@ -117,7 +117,25 @@ final class DialogCheck: DialogControl {
     }
 }
 
+/// NSTextFieldCell puts its text at the top of a taller field: centre it. (The field editor sets its line a point higher
+/// than the cell draws it, hence the offset: the text must not jump when the field gets the focus.)
+private final class CenteredFieldCell: NSTextFieldCell {
+    private func centered(_ r: NSRect) -> NSRect {
+        let h = min(r.height, ceil(cellSize.height))
+        return NSRect(x: r.minX + 2, y: r.minY + ((r.height - h) / 2).rounded(), width: max(0, r.width - 4), height: h)
+    }
+    override func drawingRect(forBounds r: NSRect) -> NSRect { super.drawingRect(forBounds: centered(r)) }
+    override func edit(withFrame r: NSRect, in v: NSView, editor: NSText, delegate: Any?, event: NSEvent?) {
+        super.edit(withFrame: centered(r).offsetBy(dx: 0, dy: 1), in: v, editor: editor, delegate: delegate, event: event)
+    }
+    override func select(withFrame r: NSRect, in v: NSView, editor: NSText, delegate: Any?, start: Int, length: Int) {
+        super.select(withFrame: centered(r).offsetBy(dx: 0, dy: 1), in: v, editor: editor, delegate: delegate, start: start, length: length)
+    }
+}
+
 final class DialogField: NSTextField, NSTextFieldDelegate {
+    override class var cellClass: AnyClass? { get { CenteredFieldCell.self } set {} }
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
     var hot = HotTitle("")
     var historyKey: String?
     /// Relative paths are completed against this folder; nil = the field isn't a path.
@@ -131,7 +149,7 @@ final class DialogField: NSTextField, NSTextFieldDelegate {
     init(_ value: String, history: String?, completionBase: URL?) {
         super.init(frame: .zero)
         stringValue = value; historyKey = history; self.completionBase = completionBase
-        font = dialogFont; isBordered = false; drawsBackground = true; focusRingType = .none
+        font = dialogFont; isBordered = false; drawsBackground = false; focusRingType = .none
         usesSingleLineMode = true; cell?.isScrollable = true; cell?.wraps = false
         lineBreakMode = .byClipping
         delegate = self
@@ -142,7 +160,8 @@ final class DialogField: NSTextField, NSTextFieldDelegate {
 
     func style() {
         let p = ThemeManager.shared.palette
-        backgroundColor = p.panelBackground; textColor = p.panelText
+        // the layer paints the background, so it reaches the border all around
+        layer?.backgroundColor = p.panelBackground.cgColor; textColor = p.panelText
         layer?.borderColor = (hasFocus ? p.accent : p.border).cgColor
         if let ed = currentEditor() as? NSTextView {
             ed.insertionPointColor = p.panelText
@@ -327,7 +346,7 @@ final class Dialog: NSObject, NSWindowDelegate {
         let f = DialogField(value, history: history, completionBase: path)
         f.hot = HotTitle(caption)
         f.setAccessibilityLabel(f.hot.text)
-        f.heightAnchor.constraint(equalToConstant: 20).isActive = true
+        f.heightAnchor.constraint(equalToConstant: 22).isActive = true
         controls.append(f)
         return f
     }
