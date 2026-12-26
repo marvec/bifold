@@ -2,6 +2,8 @@
 
 A native two-panel file manager for macOS in the spirit of Midnight Commander and Dos Navigator, with a real terminal under the panels.
 
+**[Download Bifold for Mac](https://github.com/marvec/bifold/releases/latest/download/Bifold.dmg)** (macOS 14 or later, Apple silicon and Intel) · [Website](https://marvec.github.io/bifold/) · [All versions](https://github.com/marvec/bifold/releases)
+
 ![Two panels, a file list and image icons, above a terminal](docs/panels.png)
 
 ## Features
@@ -39,12 +41,13 @@ The light skin, with icons on the left and a preview panel on the right:
 
 ![Icons and a preview panel in the light skin](docs/preview-light.png)
 
-## Requirements
+## Install
 
-- macOS 14 or later
-- To build: Xcode or its command line tools, with Swift 5.9 or later
+Open the [disk image](https://github.com/marvec/bifold/releases/latest/download/Bifold.dmg) and drag Bifold to Applications. It is signed and notarized by Apple.
 
 ## Build
+
+You need macOS 14 or later and Xcode or its command line tools, with Swift 5.9 or later.
 
 ```sh
 git clone https://github.com/marvec/bifold.git
@@ -53,7 +56,7 @@ cd bifold
 open build/Bifold.app
 ```
 
-The app is signed ad hoc, not notarized. macOS may ask for access to folders such as Desktop and Documents, and may ask again after a rebuild.
+An app you build yourself is signed ad hoc, not notarized. macOS may ask for access to folders such as Desktop and Documents, and may ask again after a rebuild.
 
 ## Keys
 
@@ -96,11 +99,14 @@ The project uses git-flow: work happens on `develop`, and `main` holds releases.
 - `./scripts/run-test.sh` builds and starts `BifoldTest.app`, a separate app with its own settings and automation hooks
 - `./scripts/release.sh` builds the signed and notarized disk image; `--dry-run` does everything that needs no Apple account
 - GitHub Actions checks the build on every push to `develop` and every pull request. A version tag builds the notarized disk image into a draft release, once the run is approved.
+- The website is in `docs`; GitHub Pages serves it from `main`
 - `./scripts/make-icons.sh` rebuilds the app icon from `Resources/Icon`
 
 ## Credits
 
-The terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) by Miguel de Icaza.
+The terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) by Miguel de Icaza. The website is set in [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type.
+
+If Bifold saves you time, you can [buy me a coffee](https://buymeacoffee.com/marvec).
 
 ## License
 
