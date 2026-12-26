@@ -18,6 +18,7 @@ enum Automation {
 
     static func install(main: MainWindowController) {
         guard enabled else { return }
+        About.open = { try? $0.absoluteString.write(toFile: "/tmp/bifold-opened.txt", atomically: true, encoding: .utf8) }
         NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { n in
             if let m = n.object as? NSMenu, m !== NSApp.mainMenu { openMenu = m }
         }

@@ -8,10 +8,13 @@
 #   2. notarization credentials in the keychain, under the profile name "bifold-notary":
 #      xcrun notarytool store-credentials bifold-notary --apple-id <Apple ID> --team-id <Team ID>
 #      (asks for an app-specific password from account.apple.com)
-# SIGN_IDENTITY and NOTARY_PROFILE override the certificate and the profile name.
+# SIGN_IDENTITY and NOTARY_PROFILE override the certificate and the profile name, NOTARY_KEYCHAIN the keychain
+# with the profile. GitHub Actions runs this script too, see .github/workflows.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PROFILE="${NOTARY_PROFILE:-bifold-notary}"
+NOTARY=(--keychain-profile "$PROFILE")
+[ -n "${NOTARY_KEYCHAIN:-}" ] && NOTARY+=(--keychain "$NOTARY_KEYCHAIN")
 VERSION="$(cat VERSION)"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 die() { echo "error: $*" >&2; exit 1; }
@@ -23,7 +26,7 @@ else
   STAMP="--timestamp"; DMG="dist/Bifold-$VERSION.dmg"
   [ -n "$IDENTITY" ] || die "no Developer ID Application certificate in the keychain (see the top of this script)"
   [ -z "$(git status --porcelain)" ] || die "there are uncommitted changes"
-  xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null || die "notarization profile \"$PROFILE\" doesn't work (see the top of this script)"
+  xcrun notarytool history "${NOTARY[@]}" >/dev/null || die "notarization profile \"$PROFILE\" doesn't work (see the top of this script)"
 fi
 
 # Sign outside the project: synced folders add extended attributes that codesign refuses
@@ -33,12 +36,12 @@ mkdir -p dist "$WORK/dmg"
 notarize() {   # <file to upload> <file to staple>
   [ $DRY = 1 ] && return 0
   echo "Notarizing $(basename "$1")..."
-  xcrun notarytool submit "$1" --keychain-profile "$PROFILE" --wait --output-format json > "$WORK/result.json" || true
+  xcrun notarytool submit "$1" "${NOTARY[@]}" --wait --output-format json > "$WORK/result.json" || true
   local id status
   id="$(plutil -extract id raw "$WORK/result.json")" || die "the upload failed: $(cat "$WORK/result.json")"
   status="$(plutil -extract status raw "$WORK/result.json")"
   if [ "$status" != "Accepted" ]; then
-    xcrun notarytool log "$id" --keychain-profile "$PROFILE" >&2 || true
+    xcrun notarytool log "$id" "${NOTARY[@]}" >&2 || true
     die "notarization ended with status $status (submission $id)"
   fi
   xcrun stapler staple "$2"
