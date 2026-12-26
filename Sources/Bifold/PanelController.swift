@@ -211,15 +211,18 @@ final class GridItemView: NSView {
         }
         let labelH: CGFloat = 30
         let imgRect = NSRect(x: b.minX + 6, y: b.minY + 6, width: b.width - 12, height: b.height - labelH - 8)
-        if let img = image {
+        let tc: NSColor = isCursor && panelActive ? p.cursorText : (isMarked ? p.markedText : color)
+        if var img = image {
+            // symbols (the arrow of "..") are drawn black unless given a colour
+            let symbol = img.isTemplate
+            if symbol { img = img.withSymbolConfiguration(.init(paletteColors: [tc])) ?? img }
             let s = img.size
-            let scale = min(imgRect.width / max(s.width, 1), imgRect.height / max(s.height, 1)) * imageScale
+            let scale = (symbol ? 0.5 : 1) * min(imgRect.width / max(s.width, 1), imgRect.height / max(s.height, 1)) * imageScale
             let w = s.width * scale, h = s.height * scale
             let r = NSRect(x: imgRect.midX - w / 2, y: imgRect.midY - h / 2, width: w, height: h)
             img.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSNumber(value: NSImageInterpolation.high.rawValue)])
         }
         let ps = NSMutableParagraphStyle(); ps.alignment = .center; ps.lineBreakMode = .byTruncatingMiddle
-        let tc: NSColor = isCursor && panelActive ? p.cursorText : (isMarked ? p.markedText : color)
         let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: tc, .paragraphStyle: ps]
         (title as NSString).draw(with: NSRect(x: b.minX + 2, y: b.maxY - labelH, width: b.width - 4, height: labelH - 2),
                                  options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attrs)
@@ -471,7 +474,9 @@ final class PanelController: NSViewController {
     }
 
     private func rebuildColumns(_ t: NSTableView) {
-        while let c = t.tableColumns.first { t.removeTableColumn(c) }
+        // The old columns go last: an outline view refuses to remove the column that holds its disclosure triangles
+        let old = t.tableColumns
+        var nameColumn: NSTableColumn?
         var cols = state.columns
         if !cols.contains(.name) { cols.insert(.name, at: 0) }
         for c in cols {
@@ -484,10 +489,10 @@ final class PanelController: NSViewController {
             tc.resizingMask = .userResizingMask
             tc.sortDescriptorPrototype = NSSortDescriptor(key: c.rawValue, ascending: true)
             t.addTableColumn(tc)
+            if c == .name { nameColumn = tc }
         }
-        if let ov = t as? NSOutlineView, let nameCol = t.tableColumns.first(where: { $0.identifier.rawValue == Column.name.rawValue }) {
-            ov.outlineTableColumn = nameCol
-        }
+        (t as? NSOutlineView)?.outlineTableColumn = nameColumn
+        for c in old { t.removeTableColumn(c) }
         suppressSortCallback = true
         t.sortDescriptors = [NSSortDescriptor(key: state.sort.column.rawValue, ascending: state.sort.ascending)]
         suppressSortCallback = false
