@@ -38,6 +38,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     private let panelsSplit = NSSplitView()
     private let terminal = TerminalArea()
     private let keyBar = FunctionKeyBar()
+    private let bookmarkBar = BookmarkBar()
+    private var bookmarkBarHeight: NSLayoutConstraint!
     private var programmaticSplit = false
     private var saveWork: DispatchWorkItem?
 
@@ -117,9 +119,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         keyBar.onKey = { [weak self] n in self?.functionKey(n, shift: false) }
         keyBar.onJobs = { [weak self] in self?.showJobs(nil) }
 
-        for v in [mainSplit, keyBar] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(v) }
+        bookmarkBar.main = self
+        bookmarkBarHeight = bookmarkBar.heightAnchor.constraint(equalToConstant: 0)
+
+        for v in [bookmarkBar, mainSplit, keyBar] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(v) }
         NSLayoutConstraint.activate([
-            mainSplit.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            bookmarkBar.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            bookmarkBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            bookmarkBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            bookmarkBarHeight,
+            mainSplit.topAnchor.constraint(equalTo: bookmarkBar.bottomAnchor),
             mainSplit.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             mainSplit.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             keyBar.topAnchor.constraint(equalTo: mainSplit.bottomAnchor),
@@ -128,6 +137,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             keyBar.bottomAnchor.constraint(equalTo: root.bottomAnchor),
             keyBar.heightAnchor.constraint(equalToConstant: 22),
         ])
+
+        layoutBookmarkBar()
+        observeVolumes()
 
         let dirs = appState.terminalDirs.filter { FileManager.default.fileExists(atPath: $0) }
         for d in (dirs.isEmpty ? [activePanelPathFromState()] : dirs) { terminal.addSession(directory: d, focus: false) }
@@ -150,6 +162,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             DispatchQueue.main.async { self?.firstResponderChanged() }
         }
         syncTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in self?.syncTick() }
+    }
+
+    func layoutBookmarkBar() {
+        bookmarkBar.isHidden = !showsBookmarkBar
+        bookmarkBarHeight.constant = showsBookmarkBar ? BookmarkBar.height : 0
+        bookmarkBar.current = Bookmark.path(for: activePanel.currentURL)
+        guard launched else { return }
+        window?.contentView?.layoutSubtreeIfNeeded()
+        applySplit(animated: false)
     }
 
     private func activePanelPathFromState() -> String {
@@ -284,11 +305,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         }
         left.isActive = !rightActive
         right.isActive = rightActive
+        bookmarkBar.current = Bookmark.path(for: activePanel.currentURL)
         left.updateTabs(); right.updateTabs()
     }
 
     func panel(_ p: PanelController, didChangeDirectory url: URL) {
-        if p === activePanel { requestShellSync(Archives.hostFolder(url).path) }
+        let folder = Archives.hostFolder(url).path
+        rememberVolumeFolder(p, folder)
+        if p === activePanel { requestShellSync(folder); bookmarkBar.current = Bookmark.path(for: url) }
         scheduleSave()
     }
 
@@ -296,6 +320,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         let o = p === left ? right! : left!
         o.navigate(to: url)
     }
+
+    func panelWantsVolumes(_ p: PanelController) { p.focus(); showVolumes(p) }
 
     func panelStateChanged(_ p: PanelController) { scheduleSave(); refreshPreviews() }
 
@@ -474,6 +500,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         default: break
         }
 
+        if mods == .control {
+            if let n = Bookmark.number(e) { openBookmark(n); return true }                       // ⌃1 … ⌃0
+            if code == 42 || e.charactersIgnoringModifiers == "\\" { showBookmarks(nil); return true }   // ⌃\
+        }
         if mods.contains(.control) {
             switch e.charactersIgnoringModifiers?.lowercased() {
             case " ": p.computeDirSize(forCursor: true); return true
@@ -527,6 +557,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         switch code {
         case 31, 36, 76:        // O, Enter: put the highlighted file name(s) into the command line (⇧ = full path)
             insertNamesIntoCommandLine(fullPath: shift); return true
+        case 122: showVolumes(left); return true            // F1, F2
+        case 120: showVolumes(right); return true
         default: return false
         }
     }
@@ -674,6 +706,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         case "l": hardLinkFiles(nil)
         case "c", "o": changeAttributes(nil)
         case "j": showJobs(nil)
+        case "h": addBookmark(nil)
         default: return e.keyCode == 53
         }
         return true
@@ -695,7 +728,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         let edit = NSMenuItem(title: "Edit user menu…", action: #selector(editUserMenu(_:)), keyEquivalent: "")
         edit.target = self
         m.addItem(edit)
-        popUpAtActivePanel(m)
+        popUp(m, at: activePanel)
     }
 
     @objc private func runUserMenu(_ sender: NSMenuItem) {
@@ -726,17 +759,21 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         let m = NSMenu(title: "Menu")
         for item in main.items.dropFirst() {
             guard let sub = item.submenu else { continue }
+            refresh(sub)
             let mi = NSMenuItem(title: sub.title, action: nil, keyEquivalent: "")
             mi.submenu = sub.copy() as? NSMenu
             m.addItem(mi)
         }
-        popUpAtActivePanel(m)
+        popUp(m, at: activePanel)
     }
 
-    private func popUpAtActivePanel(_ m: NSMenu) {
-        let v = activePanel.view
-        m.popUp(positioning: nil, at: NSPoint(x: 12, y: 52), in: v)
+    /// Menus filled when they open are empty until then, and so would be their copy.
+    private func refresh(_ m: NSMenu) {
+        m.delegate?.menuNeedsUpdate?(m)
+        m.items.forEach { if let s = $0.submenu { refresh(s) } }
     }
+
+    func popUp(_ m: NSMenu, at p: PanelController) { m.popUp(positioning: nil, at: NSPoint(x: 12, y: 52), in: p.view) }
 
     @objc func showHelp(_ sender: Any?) { HelpWindow.shared.show() }
 
@@ -750,6 +787,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         s += "right: " + panelInfo(right) + "\n"
         s += "terminals=\(terminal.sessions.map { $0.cwd }) selected=\(terminal.selected) atPrompt=\(terminal.current?.isAtPrompt ?? false) fg=\(terminal.current?.foregroundProgram ?? "-") focused=\(terminal.isFocused)\n"
         s += "firstResponder=\(String(describing: window?.firstResponder.map { type(of: $0) }))\n"
+        s += "bookmarkBar=\(bookmarkBar.isHidden ? "hidden" : "shown") h=\(bookmarkBar.frame.height) current=\(bookmarkBar.current) \(Bookmark.all.map { $0.name })\n"
         s += "skin=\(ThemeManager.shared.palette.skin.name)\n"
         if let t = terminal.current?.term {
             s += "termcolors bg=\(t.nativeBackgroundColor.hexString) fg=\(t.nativeForegroundColor.hexString) caret=\(t.caretColor.hexString) profile=\(ThemeManager.shared.terminalProfileName ?? "-")\n"
@@ -800,6 +838,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         case #selector(toggleAutoDirSizes(_:)): item.state = activePanel.state.autoDirSizes ? .on : .off
         case #selector(toggleSyncShell(_:)): item.state = syncShellWithPanel ? .on : .off
         case #selector(toggleFollowShell(_:)): item.state = followShellInPanel ? .on : .off
+        case #selector(toggleBookmarkBar(_:)): if item.menu?.title == "View" { item.state = showsBookmarkBar ? .on : .off }
         case #selector(togglePanelSize(_:)): item.title = appState.largePanels ? "Smaller Panels (Bigger Terminal)" : "Bigger Panels"
         case #selector(setListMode(_:)): item.state = activePanel.state.mode == .list ? .on : .off
         case #selector(setTreeMode(_:)): item.state = activePanel.state.mode == .tree ? .on : .off

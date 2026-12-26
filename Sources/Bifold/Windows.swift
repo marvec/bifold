@@ -58,6 +58,15 @@ final class HelpWindow: NSWindowController {
       ⌃P / ⌃N          previous / next command from history
       typing           goes to the shell command line, like mc
 
+    VOLUMES & BOOKMARKS
+      ⌥F1 / ⌥F2        volumes for the left / right panel, or Esc F1 / Esc F2; a letter picks one.
+                       A panel returns to where it was on that volume; the volume it is on: to its top
+      ⌃1 … ⌃9, ⌃0      go to the bookmark with that number in the toolbar
+      ⌃\\               list of bookmarks         ⌃X H  bookmark this folder
+      ⌘⇧B              show / hide the bookmark toolbar
+      Toolbar: click opens, ⌥click in the other panel, ⌘click in a new tab, right click edits;
+      drag to reorder, drop a folder to add it
+
     FUNCTION KEYS
       F1 help   F2 user menu   F3 view (Quick Look)   F4 edit ($EDITOR)
       F5 copy   F6 move/rename (⇧F6 rename in place)   F7 mkdir
