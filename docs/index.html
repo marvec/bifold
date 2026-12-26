@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bifold, a two-panel file manager for the Mac</title>
+<meta name="description" content="A native Mac file manager with two panels, Midnight Commander keys and your own zsh underneath. Free and open source.">
+<meta name="theme-color" content="#4ec4fc">
+<link rel="canonical" href="https://marvec.github.io/bifold/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://marvec.github.io/bifold/">
+<meta property="og:title" content="Bifold, a two-panel file manager for the Mac">
+<meta property="og:description" content="Two panels, Midnight Commander keys and your own zsh underneath. Free and open source.">
+<meta property="og:image" content="https://marvec.github.io/bifold/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/midnight.webp" as="image">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <div class="leaves" aria-hidden="true"><i class="leaf l"></i><i class="leaf r"></i></div>
+
+  <nav class="wrap nav" aria-label="Main">
+    <a class="brand" href="#top"><img src="img/icon.svg" width="44" height="44" alt="">Bifold</a>
+    <span>
+      <a href="https://github.com/marvec/bifold">Source code</a>
+      <a href="https://buymeacoffee.com/marvec">Buy me a coffee</a>
+    </span>
+  </nav>
+
+  <div class="wrap halves">
+    <h1><span>Two<br>panels.</span> <span>Your<br>shell.</span></h1>
+    <p class="lead">Bifold is a native file manager for the Mac that works the way Midnight Commander and Dos Navigator did. F5 still copies.</p>
+    <div class="get">
+      <a class="button" href="https://github.com/marvec/bifold/releases/latest/download/Bifold.dmg">Download for Mac</a>
+      <p>Free. 6&nbsp;MB. macOS 14 or later, on Apple silicon and Intel. Notarized by Apple.</p>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="window opening" role="img" aria-label="Bifold in its Midnight skin: photos as icons on the left, a list of project files with three archives marked on the right, and a zsh terminal showing a git log below">
+      <i class="part pl"></i><i class="part pr"></i><i class="part pt"></i>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="views">
+  <div class="wrap views">
+    <div class="text">
+      <h2>Look at a folder four ways</h2>
+      <div class="choices" role="group" aria-label="Panel view">
+        <button aria-pressed="false" data-view="list"><kbd>⌘1</kbd><b>List</b><span>Sort, resize and reorder the columns. Folder sizes are counted when you ask.</span></button>
+        <button aria-pressed="false" data-view="tree"><kbd>⌘2</kbd><b>Tree</b><span>Open a folder and its files show up in the other panel.</span></button>
+        <button aria-pressed="true" data-view="icons"><kbd>⌘3</kbd><b>Icons</b><span>Real previews of your images, as large as you like.</span></button>
+        <button aria-pressed="false" data-view="preview"><kbd>⌘4</kbd><b>Preview</b><span>Shows the file selected in the other panel: images, text, PDF, documents.</span></button>
+      </div>
+      <p>Every tab remembers its folder and its view.</p>
+    </div>
+    <div class="fold unfold">
+      <div class="side left"><img src="img/view-icons.webp" width="1100" height="942" alt="The left panel showing photos as icons"></div>
+      <div class="side right"><img src="img/side.webp" width="1100" height="942" alt="The right panel with a list of files"></div>
+    </div>
+  </div>
+</section>
+
+<section id="rename" class="rename">
+  <div class="wrap">
+    <h2>Rename while you copy</h2>
+    <p class="intro">Press F5 or F6, say which part of the name to keep, and check the result before anything happens. The fields below follow the app’s own rules, so try them.</p>
+    <div class="mask">
+      <form autocomplete="off">
+        <label for="src">Source mask</label>
+        <input id="src" value="*.tgz" spellcheck="false" autocapitalize="off" autocorrect="off">
+        <label for="dst">to</label>
+        <input id="dst" value="*.tar.gz" spellcheck="false" autocapitalize="off" autocorrect="off">
+        <p class="error" role="status"></p>
+        <div class="presets">
+          <button type="button" data-src="*.tgz" data-dst="*.tar.gz">Change the extension</button>
+          <button type="button" data-src="IMG_*.JPG" data-dst="garden-*.jpg">Name the photos</button>
+          <button type="button" data-src="*-*.*" data-dst="\2-\1.\3">Swap the parts</button>
+          <button type="button" data-src="*" data-dst="\U*">Shout</button>
+        </div>
+      </form>
+      <table>
+        <caption class="hidden">New names of the sample files</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Becomes</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="shell" class="shell">
+  <div class="wrap">
+    <div class="split">
+      <h2>The terminal is yours</h2>
+      <div>
+        <p>It starts zsh with your own dotfiles, so the prompt, completion and aliases are the ones you have today. Start typing in a panel and the text goes to the command line.</p>
+        <p>Change folder in the panel and the shell follows. <code>cd</code> in the shell and the panel follows.</p>
+        <button class="toggle" aria-pressed="false"><kbd>⌃O</kbd> <span>Give the terminal more room</span></button>
+      </div>
+    </div>
+    <div class="window stage" role="img" aria-label="The panels shrink and the terminal grows when you press Control-O">
+      <img src="img/shell.webp" width="2000" height="1303" alt="" loading="lazy">
+      <img class="lists" src="img/midnight.webp" width="2000" height="1303" alt="" loading="lazy">
+      <img class="bar" src="img/midnight.webp" width="2000" height="1303" alt="" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="skins">
+  <div class="wrap">
+    <h2>Blue, if you remember</h2>
+    <p class="intro">Four skins are built in. Bifold also reads your iTerm2 profiles and colour presets, for the terminal alone or for the whole window, and follows the light and dark mode of the Mac.</p>
+    <div class="window strips">
+      <img src="img/midnight.webp" width="2000" height="1303" alt="Bifold in the Midnight skin" loading="lazy">
+      <img src="img/navigator.webp" width="2000" height="1303" alt="Bifold in the Navigator skin" loading="lazy">
+      <img src="img/graphite.webp" width="2000" height="1303" alt="Bifold in the Graphite skin" loading="lazy">
+      <img src="img/paper.webp" width="2000" height="1303" alt="Bifold in the Paper skin" loading="lazy">
+    </div>
+    <div class="names" role="group" aria-label="Skin">
+      <button aria-pressed="false">Midnight</button><button aria-pressed="false">Navigator</button><button aria-pressed="false">Graphite</button><button aria-pressed="false">Paper</button>
+    </div>
+  </div>
+</section>
+
+<section id="keys" class="keys">
+  <div class="wrap">
+    <h2>Your fingers know this</h2>
+    <ol class="fkeys">
+      <li><kbd>F1</kbd>Help</li><li><kbd>F2</kbd>User menu</li><li><kbd>F3</kbd>View</li><li><kbd>F4</kbd>Edit</li><li><kbd>F5</kbd>Copy</li>
+      <li><kbd>F6</kbd>Move, rename</li><li><kbd>F7</kbd>New folder</li><li><kbd>F8</kbd>Trash</li><li><kbd>F9</kbd>Menu</li><li><kbd>F10</kbd>Quit</li>
+    </ol>
+    <dl>
+      <div><dt><kbd>Tab</kbd></dt><dd>The other panel</dd></div>
+      <div><dt><kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd></dt><dd>Mark a group, unmark it, invert</dd></div>
+      <div><dt><kbd>⌃S</kbd></dt><dd>Jump to a file by typing its name</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>Step into a zip, tar, 7z or iso and change the files inside</dd></div>
+      <div><dt><kbd>⌃X</kbd> <kbd>C</kbd></dt><dd>Permissions and owner</dd></div>
+      <div><dt><kbd>⌃X</kbd> <kbd>S</kbd></dt><dd>Symbolic link</dd></div>
+      <div><dt><kbd>⌃X</kbd> <kbd>J</kbd></dt><dd>Copies running in the background: pause, resume or stop them</dd></div>
+      <div><dt><kbd>⌘T</kbd></dt><dd>New tab in the panel</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer id="download" class="end">
+  <div class="leaves" aria-hidden="true"><i class="leaf l"></i><i class="leaf r"></i></div>
+  <div class="wrap halves">
+    <div>
+      <h2>Take it</h2>
+      <p>Open the disk image and drag Bifold to Applications.</p>
+      <a class="button" href="https://github.com/marvec/bifold/releases/latest/download/Bifold.dmg">Download for Mac</a>
+      <p class="small"><a href="https://github.com/marvec/bifold/releases">All versions</a></p>
+    </div>
+    <div>
+      <h2>It’s free</h2>
+      <p>The code is on GitHub under the MIT license. If Bifold saves you time, buy me a coffee.</p>
+      <a class="button light" href="https://buymeacoffee.com/marvec">Buy me a coffee</a>
+      <p class="small"><a href="https://github.com/marvec/bifold">Source code</a> <a href="https://github.com/marvec/bifold/issues">Report a problem</a></p>
+    </div>
+  </div>
+  <p class="wrap credit">© 2026 Martin Večeřa. The terminal is <a href="https://github.com/migueldeicaza/SwiftTerm">SwiftTerm</a> by Miguel de Icaza.</p>
+</footer>
+
+<nav class="fbar" aria-label="Sections, number keys work too">
+  <a href="#top"><b>1</b><span>Top</span></a><a href="#views"><b>2</b><span>Views</span></a><a href="#rename"><b>3</b><span>Rename</span></a><a href="#shell"><b>4</b><span>Shell</span></a><a href="#skins"><b>5</b><span>Skins</span></a><a href="#keys"><b>6</b><span>Keys</span></a><a href="#download"><b>7</b><span>Get it</span></a>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>
