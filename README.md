@@ -12,6 +12,8 @@ A native two-panel file manager for macOS in the spirit of Midnight Commander an
 - Four views: list, tree, icons with image previews, and a preview of the file selected in the other panel (text, images, PDF, documents)
 - Tabs that remember their folder and view
 - Sortable, resizable, reorderable columns; folder sizes calculated on demand
+- Volume switching like drives in DOS; each panel remembers its folder on every volume
+- A bookmark toolbar and mc's directory hotlist, with number shortcuts
 - Archives (zip, tar.\*, 7z, iso…) open like folders and can be changed in place; rar, cab and lha are read-only
 
 **File operations**
@@ -76,6 +78,11 @@ Press `F1` in the app for the complete list.
 | `F9` / `F10` | Menu / quit |
 | `⌃X` then `S` `V` `L` | Symbolic, relative symbolic, hard link |
 | `⌃X` then `C` / `J` | Permissions and owner / background jobs |
+| `⌥F1` / `⌥F2` | Volumes for the left / right panel (also `Esc` then `F1` / `F2`) |
+| `⌃1` … `⌃9`, `⌃0` | Go to a bookmark in the toolbar |
+| `⌃\` | Bookmark list |
+| `⌃X` then `H` | Bookmark the current folder |
+| `⌘⇧B` | Show or hide the bookmark toolbar |
 | `⌃S` | Quick search |
 | `⌃Space` | Calculate folder size |
 | `⌃O` | Smaller or larger panels |

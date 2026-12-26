@@ -74,6 +74,20 @@ enum Automation {
             try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             return
         }
+        if cmd.hasPrefix("menukey:"), let m = openMenu {       // menukey:<letter> — the open menu's item with that key (menus ignore posted events)
+            let c = String(cmd.dropFirst(8))
+            m.cancelTrackingWithoutAnimation()
+            if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                        characters: c, charactersIgnoringModifiers: c, isARepeat: false, keyCode: 0) { _ = m.performKeyEquivalent(with: e) }
+            return
+        }
+        if cmd.hasPrefix("menutree:"), let m = openMenu {      // menutree:/path.txt — what the open menu contains
+            func tree(_ m: NSMenu, _ indent: String) -> String {
+                m.items.map { "\(indent)\($0.title)\($0.state == .on ? " ✓" : "") [\($0.keyEquivalent)]\n" + ($0.submenu.map { tree($0, indent + "  ") } ?? "") }.joined()
+            }
+            try? tree(m, "").write(toFile: String(cmd.dropFirst(9)), atomically: true, encoding: .utf8)
+            return
+        }
         if cmd.hasPrefix("cancelmenus") { openMenu?.cancelTrackingWithoutAnimation(); NSApp.mainMenu?.cancelTracking(); return }
         if cmd.hasPrefix("snap:") {
             var path = String(cmd.dropFirst(5))
@@ -159,6 +173,18 @@ enum Automation {
                 if let e = NSEvent.mouseEvent(with: t, location: pt, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                               windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: n, pressure: 1) { NSApp.postEvent(e, atStart: false) }
             } }
+        } else if cmd.hasPrefix("mouse:") {           // mouse:<x>,<y from the top>[,<to x>,<to y>][:mods] — a click, or a drag
+            let part = cmd.dropFirst(6).split(separator: ":"), v = part[0].split(separator: ",").compactMap { Double($0) }
+            guard v.count >= 2 else { return }
+            var flags: NSEvent.ModifierFlags = []
+            if part.count > 1 { if part[1].contains("c") { flags.insert(.command) }; if part[1].contains("o") { flags.insert(.option) } }
+            func send(_ t: NSEvent.EventType, _ x: Double, _ y: Double) {
+                if let e = NSEvent.mouseEvent(with: t, location: NSPoint(x: x, y: w.frame.height - y), modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(e, atStart: false) }
+            }
+            send(.leftMouseDown, v[0], v[1])
+            if v.count == 4 { for i in 1...20 { send(.leftMouseDragged, v[0] + (v[2] - v[0]) * Double(i) / 20, v[1] + (v[3] - v[1]) * Double(i) / 20) } }
+            send(.leftMouseUp, v.count == 4 ? v[2] : v[0], v.count == 4 ? v[3] : v[1])
         } else if cmd.hasPrefix("frame") {
             try? NSStringFromRect(w.frame).write(toFile: String(cmd.dropFirst(6)), atomically: true, encoding: .utf8)
         } else if cmd.hasPrefix("wheel:") {          // wheel:<lines>  (negative = wheel down) sent to the active panel

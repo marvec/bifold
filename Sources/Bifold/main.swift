@@ -174,6 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         view.addItem(item("Calculate Folder Sizes Now", #selector(MainWindowController.calculateDirSizes(_:)), "s", [.command, .shift]))
         view.addItem(item("Reload", #selector(MainWindowController.reloadPanels(_:)), "r"))
         view.addItem(.separator())
+        view.addItem(item("Bookmark Toolbar", #selector(MainWindowController.toggleBookmarkBar(_:)), "b", [.command, .shift]))
         view.addItem(item("Smaller Panels  (⌃O)", #selector(MainWindowController.togglePanelSize(_:))))
         view.addItem(item("Focus Terminal / Panels  (⌘J)", #selector(MainWindowController.focusTerminalToggle(_:))))
         view.addItem(item("Swap Panels  (⌃U)", #selector(MainWindowController.swapPanels(_:))))
@@ -188,6 +189,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         go.addItem(item("Go to Folder…", #selector(MainWindowController.goToFolder(_:)), "l"))
         go.addItem(item("Home", #selector(MainWindowController.goHome(_:)), "h", [.command, .shift]))
         go.addItem(item("Enclosing Folder", #selector(MainWindowController.goParent(_:)), String(Character(UnicodeScalar(NSUpArrowFunctionKey)!))))
+        go.addItem(.separator())
+        for title in ["Volume", "Bookmarks"] {
+            let sub = NSMenu(title: title); sub.delegate = self
+            let mi = NSMenuItem(title: title, action: nil, keyEquivalent: ""); mi.submenu = sub
+            go.addItem(mi)
+        }
+        go.addItem(item("Left Panel's Volumes…  (⌥F1)", #selector(MainWindowController.leftVolumes(_:))))
+        go.addItem(item("Right Panel's Volumes…  (⌥F2)", #selector(MainWindowController.rightVolumes(_:))))
+        go.addItem(item("Bookmark List…  (⌃\\)", #selector(MainWindowController.showBookmarks(_:))))
         add(bar, go)
 
         // Theme
@@ -217,6 +227,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // Theme menu is rebuilt on open so it always lists current skins / iTerm profiles.
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu.title == "Volume" { main?.fillVolumes(menu, for: main.activePanel, letters: false); return }
+        if menu.title == "Bookmarks" { main?.fillBookmarks(menu, letters: false); return }
         guard menu.title == "Theme" else { return }
         let tm = ThemeManager.shared
         menu.removeAllItems()

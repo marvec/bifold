@@ -10,6 +10,7 @@ protocol PanelDelegate: AnyObject {
     func panelStateChanged(_ p: PanelController)
     func panel(_ p: PanelController, contextMenuFor items: [FileItem]) -> NSMenu?
     func panelCursorChanged(_ p: PanelController)
+    func panelWantsVolumes(_ p: PanelController)
 }
 
 /// Content views forward keys and focus to their panel.
@@ -256,6 +257,7 @@ final class PanelController: NSViewController {
 
     // UI
     private let tabBar = TabBarView()
+    private let volumeButton = NSButton()
     private let pathBar = NSButton()
     private let modeControl = NSSegmentedControl()
     private let contentHolder = NSView()
@@ -316,6 +318,11 @@ final class PanelController: NSViewController {
         pathBar.toolTip = "Click to go to a folder (⌘L)"
         (pathBar.cell as? NSButtonCell)?.lineBreakMode = .byTruncatingHead
 
+        volumeButton.isBordered = false
+        volumeButton.target = self
+        volumeButton.action = #selector(showVolumes)
+        volumeButton.setContentHuggingPriority(.required, for: .horizontal)
+
         modeControl.segmentCount = ViewMode.allCases.count
         for (i, m) in ViewMode.allCases.enumerated() {
             modeControl.setLabel(m.icon, forSegment: i)
@@ -341,7 +348,7 @@ final class PanelController: NSViewController {
 
         topLine.wantsLayer = true
 
-        let header = NSStackView(views: [pathBar, modeControl])
+        let header = NSStackView(views: [volumeButton, pathBar, modeControl])
         header.orientation = .horizontal
         header.edgeInsets = NSEdgeInsets(top: 2, left: 8, bottom: 2, right: 6)
         header.spacing = 6
@@ -729,6 +736,7 @@ final class PanelController: NSViewController {
         loadError = nil
         if state.mode == .preview {           // nothing listed: the panel shows the other panel's file
             items = []; treeRoots = []; marked = []
+            updateVolumeButton()
             updatePreviewTitle()
             updateStatus()
             return
@@ -753,6 +761,7 @@ final class PanelController: NSViewController {
         else { setCursor(0) }
         let shown = Archives.displayPath(url) ?? url.path
         pathBar.title = (shown == NSHomeDirectory() ? "~" : shown.replacingOccurrences(of: NSHomeDirectory() + "/", with: "~/", options: .anchored))
+        updateVolumeButton()
         updatePathBarStyle()
         refreshFolderInfo()
         updateStatus()
@@ -1179,11 +1188,19 @@ final class PanelController: NSViewController {
 
     private func updatePathBarStyle() {
         let p = ThemeManager.shared.palette
+        volumeButton.contentTintColor = isActive ? p.panelText : p.chromeMuted
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedSystemFont(ofSize: 11.5, weight: isActive ? .semibold : .regular),
             .foregroundColor: isActive ? p.panelText : p.chromeMuted,
         ]
         pathBar.attributedTitle = NSAttributedString(string: pathBar.title, attributes: attrs)
+    }
+
+    @objc private func showVolumes() { delegate?.panelWantsVolumes(self) }
+    private func updateVolumeButton() {
+        let v = Volume.containing(Archives.hostFolder(currentURL).path)
+        volumeButton.image = NSImage(systemSymbolName: v?.symbol ?? "internaldrive", accessibilityDescription: "Volume")
+        volumeButton.toolTip = "\(v?.name ?? "") \u{2014} click to switch volumes (\(side == "left" ? "⌥F1" : "⌥F2"))"
     }
 
     @objc func goToFolder() {
