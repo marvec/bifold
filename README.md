@@ -95,6 +95,7 @@ The project uses git-flow: work happens on `develop`, and `main` holds releases.
 
 - `./scripts/run-test.sh` builds and starts `BifoldTest.app`, a separate app with its own settings and automation hooks
 - `./scripts/release.sh` builds the signed and notarized disk image; `--dry-run` does everything that needs no Apple account
+- GitHub Actions checks the build on every push to `develop` and every pull request. A version tag builds the notarized disk image into a draft release, once the run is approved.
 - `./scripts/make-icons.sh` rebuilds the app icon from `Resources/Icon`
 
 ## Credits
