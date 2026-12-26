@@ -1,13 +1,18 @@
 import AppKit
 
-/// Test hook, only active when launched with `--automation`.
+/// Test hook, only active in debug builds launched with `--automation`. Never in a release: any other program could
+/// drive the app through it, with the file access the user gave to Bifold.
 /// Listens for distributed notifications "cz.vecera.bifold.automation" whose object is a command:
 ///   snap:/path/to.png             — render the main window to PNG
 ///   key:<keyCode>:<chars>:<mods>  — synthesize a key press (mods: c=⌘ t=⌃ o=⌥ s=⇧)
 ///   text:<string>                 — type characters
 ///   dump:/path/to.txt             — write panel/terminal state
 enum Automation {
-    static var enabled: Bool { CommandLine.arguments.contains("--automation") }
+    #if DEBUG
+    static let enabled = CommandLine.arguments.contains("--automation")
+    #else
+    static let enabled = false
+    #endif
 
     static weak var openMenu: NSMenu?
 
