@@ -79,6 +79,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    @objc private func showAbout(_ sender: Any?) { About.show(on: main.window) }
+
     // MARK: - Menu
 
     private func item(_ title: String, _ action: Selector?, _ key: String = "", _ mods: NSEvent.ModifierFlags = [.command], target: AnyObject? = nil, tag: Int = 0) -> NSMenuItem {
@@ -94,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // App
         let app = NSMenu(title: "Bifold")
-        app.addItem(withTitle: "About Bifold", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(item("About Bifold", #selector(showAbout(_:)), target: self))
         app.addItem(.separator())
         app.addItem(item("Settings…", #selector(showSettings(_:)), ",", target: self))
         app.addItem(.separator())

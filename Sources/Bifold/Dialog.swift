@@ -329,6 +329,13 @@ final class Dialog: NSObject, NSWindowDelegate {
         return l
     }
 
+    func image(_ i: NSImage, size: CGFloat) {
+        let v = NSImageView(image: i)
+        v.imageScaling = .scaleProportionallyUpOrDown
+        fill(v)
+        v.heightAnchor.constraint(equalToConstant: size).isActive = true
+    }
+
     /// A caption (its underlined letter focuses the field) with a full-width text field below it.
     @discardableResult
     func field(_ caption: String, _ value: String, history: String? = nil, path: URL? = nil) -> DialogField {

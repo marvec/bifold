@@ -32,6 +32,9 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/$NAME"
 # app icon: .icns for Finder; both PNG masters so the running app's Dock icon follows its light/dark theme
 cp Resources/AppIcon.icns Resources/Icon/Bifold-Light.png Resources/Icon/Bifold-Dark.png "$APP/Contents/Resources/"
+# the licences ask to be shipped with the program
+cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
+cp "$(ls -d .build/checkouts/SwiftTerm .build/universal-arm64/checkouts/SwiftTerm 2>/dev/null | head -1)/LICENSE" "$APP/Contents/Resources/SwiftTerm-LICENSE.txt"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -51,6 +54,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSAppleEventsUsageDescription</key><string>A program running in Bifold's terminal wants to control another app.</string>
   <key>NSCameraUsageDescription</key><string>A program running in Bifold's terminal wants to use the camera.</string>
   <key>NSMicrophoneUsageDescription</key><string>A program running in Bifold's terminal wants to use the microphone.</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Martin Večeřa</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict>
 </plist>
