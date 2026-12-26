@@ -94,6 +94,7 @@ If macOS uses the function keys for brightness and sound, hold `fn`, or turn on 
 The project uses git-flow: work happens on `develop`, and `main` holds releases.
 
 - `./scripts/run-test.sh` builds and starts `BifoldTest.app`, a separate app with its own settings and automation hooks
+- `./scripts/release.sh` builds the signed and notarized disk image; `--dry-run` does everything that needs no Apple account
 - `./scripts/make-icons.sh` rebuilds the app icon from `Resources/Icon`
 
 ## Credits
