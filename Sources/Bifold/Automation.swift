@@ -88,6 +88,22 @@ enum Automation {
             try? tree(m, "").write(toFile: String(cmd.dropFirst(9)), atomically: true, encoding: .utf8)
             return
         }
+        if cmd.hasPrefix("context:") {                          // context:<outfile>|<submenu>|<item> — lists the context menu, opens that submenu and picks the item
+            let v = cmd.dropFirst(8).components(separatedBy: "|")
+            guard v.count == 3, let m = main.activePanel.contextMenu() else { return }
+            var out = m.items.map { $0.title }.joined(separator: "\n") + "\n--\n"
+            if let sub = m.item(withTitle: v[1])?.submenu {
+                sub.delegate?.menuNeedsUpdate?(sub)
+                out += sub.items.map { $0.title }.joined(separator: "\n")
+                var i = sub.indexOfItem(withTitle: v[2])
+                if v[2].hasPrefix("/"), let first = sub.items.firstIndex(where: { $0.representedObject is URL }) {     // an app the system doesn't list
+                    i = first; sub.items[i].representedObject = URL(fileURLWithPath: v[2])
+                }
+                if i >= 0 { sub.performActionForItem(at: i) }
+            }
+            try? out.write(toFile: v[0], atomically: true, encoding: .utf8)
+            return
+        }
         if cmd.hasPrefix("cancelmenus") { openMenu?.cancelTrackingWithoutAnimation(); NSApp.mainMenu?.cancelTracking(); return }
         if cmd.hasPrefix("snap:") {
             var path = String(cmd.dropFirst(5))
@@ -182,9 +198,24 @@ enum Automation {
                 if let e = NSEvent.mouseEvent(with: t, location: NSPoint(x: x, y: w.frame.height - y), modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
                                               windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(e, atStart: false) }
             }
+            // "d": straight to the view, because a click in a window in the background only activates it for most views
+            if part.count > 1, part[1].contains("d"), let root = w.contentView?.superview,
+               let view = root.hitTest(NSPoint(x: v[0], y: w.frame.height - v[1])),
+               let e = NSEvent.mouseEvent(with: .leftMouseDown, location: NSPoint(x: v[0], y: w.frame.height - v[1]), modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                          windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                send(.leftMouseUp, v[0], v[1])
+                view.mouseDown(with: e)
+                return
+            }
             send(.leftMouseDown, v[0], v[1])
             if v.count == 4 { for i in 1...20 { send(.leftMouseDragged, v[0] + (v[2] - v[0]) * Double(i) / 20, v[1] + (v[3] - v[1]) * Double(i) / 20) } }
             send(.leftMouseUp, v.count == 4 ? v[2] : v[0], v.count == 4 ? v[3] : v[1])
+        } else if cmd.hasPrefix("update:") {         // update:<version it pretends to be>|<app to replace>|<feed>|<app opened instead of the new version>
+            let v = cmd.dropFirst(7).components(separatedBy: "|")
+            guard v.count == 4, let feed = URL(string: v[2]) else { return }
+            Updates.current = v[0]; Updates.app = URL(fileURLWithPath: v[1]); Updates.feed = feed
+            Updates.relaunch = { _ in Updates.openWhenGone(URL(fileURLWithPath: v[3])) }
+            Updates.checkNow()
         } else if cmd.hasPrefix("frame") {
             try? NSStringFromRect(w.frame).write(toFile: String(cmd.dropFirst(6)), atomically: true, encoding: .utf8)
         } else if cmd.hasPrefix("wheel:") {          // wheel:<lines>  (negative = wheel down) sent to the active panel

@@ -1,6 +1,6 @@
 import AppKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
     var main: MainWindowController!
     private var monitor: Any?
 
@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         main.showAndLayout()
         installKeyMonitor()
         Automation.install(main: main)
+        Updates.start()
         if !Automation.enabled { NSApp.activate(ignoringOtherApps: true) }      // tests must not take the keyboard away
     }
 
@@ -36,13 +37,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Quitting while files are being copied asks first, then stops the jobs cleanly (no partial files stay behind).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard !FileJob.active.isEmpty else { return .terminateNow }
+        guard !FileJob.active.isEmpty else { return Updates.installPending(on: main.window) ? .terminateNow : .terminateCancel }
         guard !askingToQuit else { return .terminateCancel }
         askingToQuit = true
         Dialogs.confirm("File operations are running", FileJob.active.map { $0.summary }.joined(separator: "\n") + "\n\nStop them and quit?",
                         button: "&Stop and quit", destructive: true, window: main.window) { ok in
             self.askingToQuit = false
-            guard ok else { return }
+            guard ok else { Updates.forgetPending(); return }
             FileJob.active.forEach { $0.abort() }
             self.quitWhenIdle()
         }
@@ -53,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if FileJob.active.isEmpty { NSApp.terminate(nil) } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quitWhenIdle() } }
     }
 
-    func applicationWillTerminate(_ notification: Notification) { Archives.flushAll(); main?.save() }
+    func applicationWillTerminate(_ notification: Notification) { Archives.flushAll(); main?.save(); Updates.willQuit() }
 
     /// Shortcuts that must work everywhere, including while the terminal has focus.
     private func installKeyMonitor() {
@@ -80,6 +81,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func showAbout(_ sender: Any?) { About.show(on: main.window) }
+    @objc private func checkForUpdates(_ sender: Any?) { Updates.check(on: main.window) }
+    func validateMenuItem(_ mi: NSMenuItem) -> Bool {
+        if mi.action == #selector(checkForUpdates(_:)) { mi.title = Updates.available.map { "Update to Bifold \($0.version)…" } ?? "Check for Updates…" }
+        return true
+    }
 
     // MARK: - Menu
 
@@ -97,6 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // App
         let app = NSMenu(title: "Bifold")
         app.addItem(item("About Bifold", #selector(showAbout(_:)), target: self))
+        app.addItem(item("Check for Updates…", #selector(checkForUpdates(_:)), target: self))
         app.addItem(.separator())
         app.addItem(item("Settings…", #selector(showSettings(_:)), ",", target: self))
         app.addItem(.separator())
@@ -119,6 +126,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         file.addItem(item("Previous Terminal  (⌃⇧Tab)", #selector(MainWindowController.prevTerminal(_:))))
         file.addItem(.separator())
         file.addItem(item("Open", #selector(MainWindowController.openSelection(_:)), "o"))
+        let openWith = NSMenu(title: "Open With"); openWith.delegate = self
+        let openWithItem = NSMenuItem(title: "Open With", action: nil, keyEquivalent: ""); openWithItem.submenu = openWith
+        file.addItem(openWithItem)
         file.addItem(item("View  (F3)", #selector(MainWindowController.viewFile(_:)), "y"))
         file.addItem(item("Edit  (F4)", #selector(MainWindowController.editFile(_:)), "e"))
         file.addItem(item("Copy  (F5)", #selector(MainWindowController.copyFiles(_:))))
@@ -228,6 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // Theme menu is rebuilt on open so it always lists current skins / iTerm profiles.
     func menuNeedsUpdate(_ menu: NSMenu) {
         if menu.title == "Volume" { main?.fillVolumes(menu, for: main.activePanel, letters: false); return }
+        if menu.title == "Open With" { main?.fillOpenWith(menu); return }
         if menu.title == "Bookmarks" { main?.fillBookmarks(menu, letters: false); return }
         guard menu.title == "Theme" else { return }
         let tm = ThemeManager.shared

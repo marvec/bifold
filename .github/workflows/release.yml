@@ -65,6 +65,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # A name without the version, so that releases/latest/download/Bifold.dmg always works
+          # and installed copies find it (Sources/Bifold/Updates.swift)
           cp "dist/Bifold-$GITHUB_REF_NAME.dmg" dist/Bifold.dmg
           gh release create "$GITHUB_REF_NAME" dist/Bifold.dmg \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "Bifold $GITHUB_REF_NAME"

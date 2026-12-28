@@ -12,6 +12,7 @@ A native two-panel file manager for macOS in the spirit of Midnight Commander an
 - Four views: list, tree, icons with image previews, and a preview of the file selected in the other panel (text, images, PDF, documents)
 - Tabs that remember their folder and view
 - Sortable, resizable, reorderable columns; folder sizes calculated on demand
+- **Open with** in the context menu lists every app that can open the marked files
 - Volume switching like drives in DOS; each panel remembers its folder on every volume
 - A bookmark toolbar and mc's directory hotlist, with number shortcuts
 - Archives (zip, tar.\*, 7z, iso…) open like folders and can be changed in place; rar, cab and lha are read-only
@@ -46,6 +47,8 @@ The light skin, with icons on the left and a preview panel on the right:
 ## Install
 
 Open the [disk image](https://github.com/marvec/bifold/releases/latest/download/Bifold.dmg) and drag Bifold to Applications. It is signed and notarized by Apple.
+
+Bifold asks GitHub for a new version when it starts and once a day, and offers it with a button in the title bar. One click downloads it, checks its signature, installs it and restarts. The request contains nothing about you or your Mac beyond what any web request does. To turn the check off, use Settings (`⌘,`); **Bifold ▸ Check for Updates…** always works.
 
 ## Build
 

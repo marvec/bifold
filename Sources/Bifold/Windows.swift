@@ -99,6 +99,10 @@ final class HelpWindow: NSWindowController {
       The panel's directory follows to the shell (silent cd), and `cd` in the shell
       moves the active panel.
 
+    UPDATES
+      Bifold asks GitHub for a new version at launch and once a day; a button in the title bar offers it.
+      Bifold menu: Check for Updates…      Settings (⌘,): turn the automatic check off
+
     THEMES
       Theme menu: appearance (system / dark / light), a skin for dark and one for light.
       Skins come built in, from every iTerm2 profile and colour preset, and from
@@ -116,6 +120,7 @@ final class SettingsWindow: NSWindowController {
     private let termPopup = NSPopUpButton()
     private let syncBox = NSButton(checkboxWithTitle: "Shell follows the active panel's directory", target: nil, action: nil)
     private let followBox = NSButton(checkboxWithTitle: "Active panel follows `cd` in the shell", target: nil, action: nil)
+    private let updateBox = NSButton(checkboxWithTitle: "Check for updates automatically", target: nil, action: nil)
 
     init() {
         let w = AuxWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 300), styleMask: [.titled, .closable], backing: .buffered, defer: false)
@@ -128,6 +133,7 @@ final class SettingsWindow: NSWindowController {
             [label("Terminal colours"), termPopup],
             [NSGridCell.emptyContentView, syncBox],
             [NSGridCell.emptyContentView, followBox],
+            [NSGridCell.emptyContentView, updateBox],
         ])
         grid.rowSpacing = 10
         grid.column(at: 0).xPlacement = .trailing
@@ -145,6 +151,7 @@ final class SettingsWindow: NSWindowController {
         for p in [modePopup, darkPopup, lightPopup, termPopup] { p.target = self; p.action = #selector(changed(_:)); p.widthAnchor.constraint(equalToConstant: 320).isActive = true }
         syncBox.target = self; syncBox.action = #selector(changed(_:))
         followBox.target = self; followBox.action = #selector(changed(_:))
+        updateBox.target = self; updateBox.action = #selector(changed(_:))
         w.setContentSize(stack.fittingSize)
         w.center()
     }
@@ -166,6 +173,7 @@ final class SettingsWindow: NSWindowController {
         if let t = tm.terminalProfileName { termPopup.selectItem(withTitle: t) } else { termPopup.selectItem(at: 0) }
         syncBox.state = UserDefaults.standard.object(forKey: "syncShell") as? Bool ?? true ? .on : .off
         followBox.state = UserDefaults.standard.object(forKey: "followShell") as? Bool ?? true ? .on : .off
+        updateBox.state = Updates.automatic ? .on : .off
     }
 
     @objc private func changed(_ s: Any?) {
@@ -176,6 +184,7 @@ final class SettingsWindow: NSWindowController {
         if (s as AnyObject?) === termPopup { tm.terminalProfileName = termPopup.indexOfSelectedItem == 0 ? nil : termPopup.titleOfSelectedItem }
         UserDefaults.standard.set(syncBox.state == .on, forKey: "syncShell")
         UserDefaults.standard.set(followBox.state == .on, forKey: "followShell")
+        if (s as AnyObject?) === updateBox { Updates.automatic = updateBox.state == .on }
     }
 
     @objc private func openSkins() { NSWorkspace.shared.open(ThemeManager.skinsDirectory) }

@@ -154,10 +154,29 @@ final class ThemedHeaderCell: NSTableHeaderCell {
         let p = ThemeManager.shared.palette
         let ps = NSMutableParagraphStyle(); ps.alignment = alignment; ps.lineBreakMode = .byTruncatingTail
         let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: p.headerText, .paragraphStyle: ps]
-        let r = cellFrame.insetBy(dx: 6, dy: 0)
+        var r = cellFrame.insetBy(dx: 6, dy: 0)
         let s = (stringValue as NSString).size(withAttributes: attrs)
+        let ascending = sortDirection(in: controlView)
+        let arrow = NSSize(width: 7, height: 5), gap: CGFloat = 4
+        if ascending != nil { r.size.width = max(0, r.width - arrow.width - gap) }      // a long title is cut, not the arrow
         (stringValue as NSString).draw(in: NSRect(x: r.minX, y: r.midY - s.height / 2, width: r.width, height: s.height), withAttributes: attrs)
+        guard let ascending else { return }
+        let x = (alignment == .right ? r.maxX : r.minX + min(ceil(s.width), r.width)) + gap
+        let top = (r.midY - arrow.height / 2).rounded(), bottom = top + arrow.height        // the header is flipped
+        let (tip, base) = ascending ? (top, bottom) : (bottom, top)
+        let t = NSBezierPath()
+        t.move(to: NSPoint(x: x, y: base)); t.line(to: NSPoint(x: x + arrow.width, y: base)); t.line(to: NSPoint(x: x + arrow.width / 2, y: tip))
+        t.close()
+        p.headerText.setFill(); t.fill()
     }
+    /// True when the files are sorted by this column upwards, false when downwards, nil when by another column.
+    private func sortDirection(in view: NSView) -> Bool? {
+        guard let t = (view as? NSTableHeaderView)?.tableView, let d = t.sortDescriptors.first,
+              t.tableColumns.first(where: { $0.headerCell === self })?.identifier.rawValue == d.key else { return nil }
+        return d.ascending
+    }
+    // the arrow is part of the title above; AppKit would add its own
+    override func drawSortIndicator(withFrame cellFrame: NSRect, in controlView: NSView, ascending: Bool, priority: Int) {}
 }
 
 /// Column separators (mc style), drawn with the skin's border colour.
@@ -481,6 +500,9 @@ final class PanelController: NSViewController {
     }
 
     private func rebuildColumns(_ t: NSTableView) {
+        // Removing the old columns makes AppKit report the order this table had before, which is not a click
+        suppressSortCallback = true
+        defer { suppressSortCallback = false }
         // The old columns go last: an outline view refuses to remove the column that holds its disclosure triangles
         let old = t.tableColumns
         var nameColumn: NSTableColumn?
@@ -500,10 +522,17 @@ final class PanelController: NSViewController {
         }
         (t as? NSOutlineView)?.outlineTableColumn = nameColumn
         for c in old { t.removeTableColumn(c) }
+        showSort(in: t)
+        t.headerView?.menu = columnMenu()
+    }
+
+    /// Tells the header what the files are sorted by, for its arrow and for what the next click does.
+    private func showSort(in t: NSTableView) {
+        let was = suppressSortCallback
         suppressSortCallback = true
         t.sortDescriptors = [NSSortDescriptor(key: state.sort.column.rawValue, ascending: state.sort.ascending)]
-        suppressSortCallback = false
-        t.headerView?.menu = columnMenu()
+        suppressSortCallback = was
+        t.headerView?.needsDisplay = true
     }
 
     /// Default column width measured with the panel font, so dates and sizes never truncate.
@@ -692,6 +721,7 @@ final class PanelController: NSViewController {
 
     func setSort(_ c: Column) {
         if state.sort.column == c { state.sort.ascending.toggle() } else { state.sort = SortSpec(column: c, ascending: c == .name || c == .ext) }
+        showSort(in: activeTable)
         resort()
         stateChanged()
     }
@@ -1401,6 +1431,7 @@ extension PanelController: NSTableViewDataSource, NSTableViewDelegate, NSOutline
     func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
         guard !suppressSortCallback, let d = tableView.sortDescriptors.first, let k = d.key, let c = Column(rawValue: k) else { return }
         state.sort = SortSpec(column: c, ascending: d.ascending)
+        tableView.headerView?.needsDisplay = true
         resort()
         stateChanged()
     }
