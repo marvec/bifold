@@ -17,7 +17,7 @@ const views = {
 function swing(side, name, alt) {
   side.dataset.want = name;
   if (side.lastElementChild.getAttribute('src') === `img/${name}.webp`) return;
-  const img = new Image(1100, 942);
+  const img = new Image(1100, 953);
   img.alt = alt;
   img.src = `img/${name}.webp`;
   img.className = 'swing';
