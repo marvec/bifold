@@ -182,6 +182,15 @@ enum Automation {
                 if let e = NSEvent.mouseEvent(with: t, location: NSPoint(x: x, y: w.frame.height - y), modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
                                               windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(e, atStart: false) }
             }
+            // "d": straight to the view, because a click in a window in the background only activates it for most views
+            if part.count > 1, part[1].contains("d"), let root = w.contentView?.superview,
+               let view = root.hitTest(NSPoint(x: v[0], y: w.frame.height - v[1])),
+               let e = NSEvent.mouseEvent(with: .leftMouseDown, location: NSPoint(x: v[0], y: w.frame.height - v[1]), modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                          windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                send(.leftMouseUp, v[0], v[1])
+                view.mouseDown(with: e)
+                return
+            }
             send(.leftMouseDown, v[0], v[1])
             if v.count == 4 { for i in 1...20 { send(.leftMouseDragged, v[0] + (v[2] - v[0]) * Double(i) / 20, v[1] + (v[3] - v[1]) * Double(i) / 20) } }
             send(.leftMouseUp, v.count == 4 ? v[2] : v[0], v.count == 4 ? v[3] : v[1])
