@@ -47,6 +47,8 @@ The light skin, with icons on the left and a preview panel on the right:
 
 Open the [disk image](https://github.com/marvec/bifold/releases/latest/download/Bifold.dmg) and drag Bifold to Applications. It is signed and notarized by Apple.
 
+Bifold asks GitHub for a new version when it starts and once a day, and offers it with a button in the title bar. One click downloads it, checks its signature, installs it and restarts. The request contains nothing about you or your Mac beyond what any web request does. To turn the check off, use Settings (`⌘,`); **Bifold ▸ Check for Updates…** always works.
+
 ## Build
 
 You need macOS 14 or later and Xcode or its command line tools, with Swift 5.9 or later.

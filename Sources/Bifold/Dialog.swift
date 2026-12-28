@@ -323,11 +323,28 @@ final class Dialog: NSObject, NSWindowDelegate {
     func text(_ s: String, muted: Bool = false, lines: Int = 1) -> NSTextField {
         let l = lines == 1 ? label(s) : NSTextField(wrappingLabelWithString: s)
         l.font = dialogFont
-        if lines != 1 { l.maximumNumberOfLines = lines; l.preferredMaxLayoutWidth = inner; l.isSelectable = false; l.lineBreakMode = .byCharWrapping }
+        if lines != 1 { l.maximumNumberOfLines = lines; l.preferredMaxLayoutWidth = inner; l.isSelectable = false; l.lineBreakMode = .byWordWrapping }
         l.identifier = NSUserInterfaceItemIdentifier(muted ? "muted" : "text")
         fill(l)
         return l
     }
+
+    /// Longer text in a box of its own; PgUp and PgDn scroll it.
+    func scroller(_ s: String, height: CGFloat) {
+        let sv = NSTextView.scrollableTextView()
+        guard let tv = sv.documentView as? NSTextView else { return }
+        tv.string = s; tv.font = dialogFont
+        tv.isEditable = false; tv.isSelectable = false
+        tv.textContainerInset = NSSize(width: 4, height: 6)
+        sv.borderType = .noBorder; sv.wantsLayer = true; sv.layer?.borderWidth = 1; sv.layer?.cornerRadius = 3
+        fill(sv)
+        tv.layoutManager?.ensureLayout(for: tv.textContainer!)
+        let needed = tv.layoutManager!.usedRect(for: tv.textContainer!).height + 14
+        sv.heightAnchor.constraint(equalToConstant: min(height, max(40, needed))).isActive = true
+        stack.setCustomSpacing(10, after: sv)
+        scrollers.append(sv)
+    }
+    private var scrollers: [NSScrollView] = []
 
     func image(_ i: NSImage, size: CGFloat) {
         let v = NSImageView(image: i)
@@ -496,6 +513,11 @@ final class Dialog: NSObject, NSWindowDelegate {
             v.subviews.forEach { if !(v is DialogField) { walk($0) } }
         }
         walk(stack)
+        for sv in scrollers {
+            guard let tv = sv.documentView as? NSTextView else { continue }
+            tv.backgroundColor = p.panelBackground; tv.textColor = p.panelText; sv.backgroundColor = p.panelBackground
+            sv.layer?.borderColor = p.border.cgColor
+        }
         errorLabel.textColor = p.ansi[p.skin.isDark ? 9 : 1]
     }
 
@@ -570,6 +592,10 @@ final class Dialog: NSObject, NSWindowDelegate {
             if let f = field, mods == .option { f.stepHistory(-d); return true }
             if let f = field, mods == .command, d == 1 { f.popUpHistory(); return true }
             return false
+        case 116, 121:                                                                             // PgUp, PgDn
+            guard let tv = scrollers.first?.documentView else { return false }
+            if e.keyCode == 116 { tv.scrollPageUp(nil) } else { tv.scrollPageDown(nil) }
+            return true
         case 123, 124:
             if field != nil { return false }
             moveFocus(dx: e.keyCode == 124 ? 1 : -1, dy: 0); return true

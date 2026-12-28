@@ -194,6 +194,12 @@ enum Automation {
             send(.leftMouseDown, v[0], v[1])
             if v.count == 4 { for i in 1...20 { send(.leftMouseDragged, v[0] + (v[2] - v[0]) * Double(i) / 20, v[1] + (v[3] - v[1]) * Double(i) / 20) } }
             send(.leftMouseUp, v.count == 4 ? v[2] : v[0], v.count == 4 ? v[3] : v[1])
+        } else if cmd.hasPrefix("update:") {         // update:<version it pretends to be>|<app to replace>|<feed>|<app opened instead of the new version>
+            let v = cmd.dropFirst(7).components(separatedBy: "|")
+            guard v.count == 4, let feed = URL(string: v[2]) else { return }
+            Updates.current = v[0]; Updates.app = URL(fileURLWithPath: v[1]); Updates.feed = feed
+            Updates.relaunch = { _ in Updates.openWhenGone(URL(fileURLWithPath: v[3])) }
+            Updates.checkNow()
         } else if cmd.hasPrefix("frame") {
             try? NSStringFromRect(w.frame).write(toFile: String(cmd.dropFirst(6)), atomically: true, encoding: .utf8)
         } else if cmd.hasPrefix("wheel:") {          // wheel:<lines>  (negative = wheel down) sent to the active panel

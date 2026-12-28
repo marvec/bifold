@@ -83,6 +83,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         w.title = "Bifold"
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
+        UpdateButton.install(in: w)
         w.minSize = NSSize(width: 700, height: 420)
         w.setFrameAutosaveName("BifoldMain")
         w.tabbingMode = .disallowed
