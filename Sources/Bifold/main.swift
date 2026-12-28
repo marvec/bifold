@@ -126,6 +126,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         file.addItem(item("Previous Terminal  (⌃⇧Tab)", #selector(MainWindowController.prevTerminal(_:))))
         file.addItem(.separator())
         file.addItem(item("Open", #selector(MainWindowController.openSelection(_:)), "o"))
+        let openWith = NSMenu(title: "Open With"); openWith.delegate = self
+        let openWithItem = NSMenuItem(title: "Open With", action: nil, keyEquivalent: ""); openWithItem.submenu = openWith
+        file.addItem(openWithItem)
         file.addItem(item("View  (F3)", #selector(MainWindowController.viewFile(_:)), "y"))
         file.addItem(item("Edit  (F4)", #selector(MainWindowController.editFile(_:)), "e"))
         file.addItem(item("Copy  (F5)", #selector(MainWindowController.copyFiles(_:))))
@@ -235,6 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     // Theme menu is rebuilt on open so it always lists current skins / iTerm profiles.
     func menuNeedsUpdate(_ menu: NSMenu) {
         if menu.title == "Volume" { main?.fillVolumes(menu, for: main.activePanel, letters: false); return }
+        if menu.title == "Open With" { main?.fillOpenWith(menu); return }
         if menu.title == "Bookmarks" { main?.fillBookmarks(menu, letters: false); return }
         guard menu.title == "Theme" else { return }
         let tm = ThemeManager.shared

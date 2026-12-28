@@ -88,6 +88,22 @@ enum Automation {
             try? tree(m, "").write(toFile: String(cmd.dropFirst(9)), atomically: true, encoding: .utf8)
             return
         }
+        if cmd.hasPrefix("context:") {                          // context:<outfile>|<submenu>|<item> — lists the context menu, opens that submenu and picks the item
+            let v = cmd.dropFirst(8).components(separatedBy: "|")
+            guard v.count == 3, let m = main.activePanel.contextMenu() else { return }
+            var out = m.items.map { $0.title }.joined(separator: "\n") + "\n--\n"
+            if let sub = m.item(withTitle: v[1])?.submenu {
+                sub.delegate?.menuNeedsUpdate?(sub)
+                out += sub.items.map { $0.title }.joined(separator: "\n")
+                var i = sub.indexOfItem(withTitle: v[2])
+                if v[2].hasPrefix("/"), let first = sub.items.firstIndex(where: { $0.representedObject is URL }) {     // an app the system doesn't list
+                    i = first; sub.items[i].representedObject = URL(fileURLWithPath: v[2])
+                }
+                if i >= 0 { sub.performActionForItem(at: i) }
+            }
+            try? out.write(toFile: v[0], atomically: true, encoding: .utf8)
+            return
+        }
         if cmd.hasPrefix("cancelmenus") { openMenu?.cancelTrackingWithoutAnimation(); NSApp.mainMenu?.cancelTracking(); return }
         if cmd.hasPrefix("snap:") {
             var path = String(cmd.dropFirst(5))

@@ -813,6 +813,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             m.addItem(mi)
         }
         add("Open", #selector(openSelection(_:)))
+        if Self.canOpenWith(items) {
+            let mi = NSMenuItem(title: "Open with", action: nil, keyEquivalent: ""), sub = NSMenu(title: "Open With")
+            sub.delegate = NSApp.delegate as? NSMenuDelegate            // filled when it opens
+            mi.submenu = sub
+            m.addItem(mi)
+        }
         add("Quick Look  (F3)", #selector(viewFile(_:)))
         add("Edit  (F4)", #selector(editFile(_:)))
         m.addItem(.separator())
