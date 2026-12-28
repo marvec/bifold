@@ -50,10 +50,10 @@ h1 { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; font-si
 .window { position: relative; aspect-ratio: 2640 / 1720; border-radius: min(1.15vw, 15px); perspective: 2400px }
 .hero .window { margin-top: clamp(28px, 4vw, 56px); filter: drop-shadow(0 30px 36px #0a143359) }
 .part { position: absolute; background: url(img/midnight.webp) no-repeat; background-size: 100% auto }
-.pl, .pr { top: 0; height: 65.75%; width: 50.03%; background-size: 200% auto }
+.pl, .pr { top: 0; height: 66.55%; width: 50.03%; background-size: 200% auto }
 .pl { left: 0; transform-origin: 100% 50%; border-top-left-radius: inherit }
 .pr { right: 0; background-position: 100% 0; transform-origin: 0 50%; border-top-right-radius: inherit }
-.pt { inset: 65.7% 0 0; background-position: 0 100%; border-radius: 0 0 min(1.15vw, 15px) min(1.15vw, 15px); transform-origin: 50% 0 }
+.pt { inset: 66.5% 0 0; background-position: 0 100%; border-radius: 0 0 min(1.15vw, 15px) min(1.15vw, 15px); transform-origin: 50% 0 }
 
 section { padding-block: clamp(80px, 11vw, 168px) }
 .intro { font-size: clamp(19px, 1.6vw, 22px); max-width: 36em; margin-top: 24px; color: var(--soft) }
@@ -106,10 +106,10 @@ section { padding-block: clamp(80px, 11vw, 168px) }
 .stage { margin-top: 56px; overflow: hidden; box-shadow: 0 0 0 1px var(--night-hi) }
 .stage img { position: absolute; inset: 0; width: 100%; transition: clip-path .75s cubic-bezier(.6, 0, .2, 1), transform .75s cubic-bezier(.6, 0, .2, 1) }
 /* the panels are clipped like a blind, and the bar between them and the terminal rides on its edge */
-.lists { clip-path: inset(0 0 37.2093% 0) }
-.bar { clip-path: inset(62.7907% 0 28.7791% 0) }
-.stage.small .lists { clip-path: inset(0 0 72.7907% 0) }
-.stage.small .bar { transform: translateY(-35.5814%) }
+.lists { clip-path: inset(0 0 36.1628% 0) }
+.bar { clip-path: inset(63.8372% 0 27.6744% 0) }
+.stage.small .lists { clip-path: inset(0 0 70.5814% 0) }
+.stage.small .bar { transform: translateY(-34.4186%) }
 
 .strips { margin-top: 48px; overflow: hidden; box-shadow: 0 24px 40px -18px #0a143360; cursor: pointer }
 .strips img { position: absolute; inset: 0; width: 100%; clip-path: inset(0 calc(99.95% - var(--to, 100%)) 0 var(--from, 0%)); transition: clip-path .7s var(--out) }
