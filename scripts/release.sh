@@ -58,6 +58,9 @@ ditto -c -k --keepParent "$APP" "$WORK/Bifold.zip"
 notarize "$WORK/Bifold.zip" "$APP"
 
 ln -s /Applications "$WORK/dmg/Applications"
+# How Finder shows the window: made by make-dmg-layout.sh, refers to the volume name and to .background.tiff
+cp Resources/dmg/background.tiff "$WORK/dmg/.background.tiff"
+cp Resources/dmg/DS_Store "$WORK/dmg/.DS_Store"
 hdiutil create -quiet -ov -volname Bifold -srcfolder "$WORK/dmg" -fs HFS+ -format UDZO "$WORK/Bifold.dmg"
 codesign --force "$STAMP" --sign "$IDENTITY" "$WORK/Bifold.dmg"
 notarize "$WORK/Bifold.dmg" "$WORK/Bifold.dmg"
