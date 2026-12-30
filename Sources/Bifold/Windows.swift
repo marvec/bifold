@@ -51,6 +51,7 @@ final class HelpWindow: NSWindowController {
       Esc              clear marks (or clear the typed command)
       ⌃Space           calculate directory size (F3 on a dir does the same)
       ⌃S               quick search: type to jump, ⌃S next match, Enter opens, Esc ends
+      Path above the panel   click a folder to go there; the pencil or ⌘L: type a path
       ⌥⌘=              folder under cursor (or this folder) in the other panel
       ⌃U               swap panels       ⌃R  reload
       Esc O, Esc Enter, ⌥O, ⌃Enter, ⌥Enter   put file name(s) into the command line (⇧ = full path)

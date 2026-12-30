@@ -277,7 +277,8 @@ final class PanelController: NSViewController {
     // UI
     private let tabBar = TabBarView()
     private let volumeButton = NSButton()
-    private let pathBar = NSButton()
+    private let pathBar = PathBar()
+    private let goToButton = NSButton()
     private let modeControl = NSSegmentedControl()
     private let contentHolder = NSView()
     private let statusLabel = NSTextField(labelWithString: "")
@@ -330,12 +331,19 @@ final class PanelController: NSViewController {
         tabBar.onAdd = { [weak self] in self?.newTab() }
         tabBar.onMenu = { [weak self] i, e in self?.tabMenu(i, e) }
 
-        pathBar.isBordered = false
-        pathBar.alignment = .left
-        pathBar.target = self
-        pathBar.action = #selector(goToFolder)
-        pathBar.toolTip = "Click to go to a folder (⌘L)"
-        (pathBar.cell as? NSButtonCell)?.lineBreakMode = .byTruncatingHead
+        pathBar.onPick = { [weak self] url, child in
+            guard let self else { return }
+            if self.state.mode == .preview { self.setMode(.list) }
+            self.navigate(to: url, select: child)
+            self.focus()
+        }
+        goToButton.isBordered = false
+        goToButton.image = NSImage(systemSymbolName: "pencil", accessibilityDescription: "Go to folder")
+        goToButton.target = self
+        goToButton.action = #selector(goToFolder)
+        goToButton.toolTip = "Go to a folder (⌘L)"
+        goToButton.widthAnchor.constraint(equalToConstant: 20).isActive = true
+        goToButton.heightAnchor.constraint(equalToConstant: 20).isActive = true
 
         volumeButton.isBordered = false
         volumeButton.target = self
@@ -367,10 +375,12 @@ final class PanelController: NSViewController {
 
         topLine.wantsLayer = true
 
-        let header = NSStackView(views: [volumeButton, pathBar, modeControl])
+        let header = NSStackView(views: [volumeButton, pathBar, goToButton, modeControl])
         header.orientation = .horizontal
         header.edgeInsets = NSEdgeInsets(top: 2, left: 8, bottom: 2, right: 6)
         header.spacing = 6
+        header.setCustomSpacing(2, after: pathBar)
+        header.setCustomSpacing(4, after: goToButton)
         pathBar.setContentHuggingPriority(.defaultLow, for: .horizontal)
         pathBar.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
@@ -789,8 +799,7 @@ final class PanelController: NSViewController {
         if let s = select, let i = rowIndex(named: s) { setCursor(i) }
         else if keepRow { setCursor(min(max(0, prevRow), max(0, rowCount - 1))) }
         else { setCursor(0) }
-        let shown = Archives.displayPath(url) ?? url.path
-        pathBar.title = (shown == NSHomeDirectory() ? "~" : shown.replacingOccurrences(of: NSHomeDirectory() + "/", with: "~/", options: .anchored))
+        pathBar.parts = PathBar.parts(url)
         updateVolumeButton()
         updatePathBarStyle()
         refreshFolderInfo()
@@ -1219,11 +1228,9 @@ final class PanelController: NSViewController {
     private func updatePathBarStyle() {
         let p = ThemeManager.shared.palette
         volumeButton.contentTintColor = isActive ? p.panelText : p.chromeMuted
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedSystemFont(ofSize: 11.5, weight: isActive ? .semibold : .regular),
-            .foregroundColor: isActive ? p.panelText : p.chromeMuted,
-        ]
-        pathBar.attributedTitle = NSAttributedString(string: pathBar.title, attributes: attrs)
+        goToButton.contentTintColor = volumeButton.contentTintColor
+        pathBar.font = NSFont.monospacedSystemFont(ofSize: 11.5, weight: isActive ? .semibold : .regular)
+        pathBar.color = isActive ? p.panelText : p.chromeMuted
     }
 
     @objc private func showVolumes() { delegate?.panelWantsVolumes(self) }
@@ -1271,9 +1278,7 @@ final class PanelController: NSViewController {
     var previewDescription: String { "\(previewPane.kind):\(previewPane.url?.lastPathComponent ?? "-")" }
 
     private func updatePreviewTitle() {
-        let u = previewItem?.url
-        let shown = u.map { Archives.displayPath($0) ?? $0.path } ?? "Preview"
-        pathBar.title = shown.replacingOccurrences(of: NSHomeDirectory() + "/", with: "~/", options: .anchored)
+        pathBar.parts = previewItem.map { PathBar.parts($0.url, isFile: !$0.isDirectory) } ?? [PathBar.Part(name: "Preview", url: nil)]
         updatePathBarStyle()
     }
 
