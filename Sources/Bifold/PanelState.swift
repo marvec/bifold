@@ -3,7 +3,8 @@ import AppKit
 enum ViewMode: String, Codable, CaseIterable {
     case list, tree, grid, preview
     var title: String { switch self { case .list: return "List"; case .tree: return "Tree"; case .grid: return "Icons"; case .preview: return "Preview" } }
-    var icon: String { switch self { case .list: return "☰"; case .tree: return "⌥"; case .grid: return "▦"; case .preview: return "◉" } }
+    /// SF Symbol; nil for the list, which has the character "☰"
+    var symbol: String? { switch self { case .list: return nil; case .tree: return "list.bullet.indent"; case .grid: return "square.grid.2x2"; case .preview: return "eye" } }
 }
 
 /// Everything a panel tab remembers: directory, view type, columns, sort, grid size.

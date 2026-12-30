@@ -141,7 +141,7 @@ final class TerminalArea: NSView, TerminalSessionDelegate {
         tabBar.tabs = sessions.map { s in
             let dir = s.cwd == NSHomeDirectory() ? "~" : (s.cwd as NSString).lastPathComponent
             let prog = s.foregroundProgram
-            return TabBarView.Tab(title: prog.map { "\($0) · \(dir)" } ?? dir, icon: nil, busy: prog != nil, tooltip: s.cwd)
+            return TabBarView.Tab(title: prog.map { "\($0) · \(dir)" } ?? dir, symbol: nil, busy: prog != nil, tooltip: s.cwd)
         }
         tabBar.selectedIndex = selected
         refreshStatus()

@@ -51,6 +51,7 @@ final class HelpWindow: NSWindowController {
       Esc              clear marks (or clear the typed command)
       ⌃Space           calculate directory size (F3 on a dir does the same)
       ⌃S               quick search: type to jump, ⌃S next match, Enter opens, Esc ends
+      Path above the panel   click a folder to go there; the arrow behind it or ⌘L: type a path
       ⌥⌘=              folder under cursor (or this folder) in the other panel
       ⌃U               swap panels       ⌃R  reload
       Esc O, Esc Enter, ⌥O, ⌃Enter, ⌥Enter   put file name(s) into the command line (⇧ = full path)
@@ -61,6 +62,7 @@ final class HelpWindow: NSWindowController {
     VOLUMES & BOOKMARKS
       ⌥F1 / ⌥F2        volumes for the left / right panel, or Esc F1 / Esc F2; a letter picks one.
                        A panel returns to where it was on that volume; the volume it is on: to its top
+                       The list also offers the file servers on the network, and Connect to Server…
       ⌃1 … ⌃9, ⌃0      go to the bookmark with that number in the toolbar
       ⌃\\               list of bookmarks         ⌃X H  bookmark this folder
       ⌘⇧B              show / hide the bookmark toolbar

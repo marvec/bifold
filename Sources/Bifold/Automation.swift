@@ -104,6 +104,11 @@ enum Automation {
             try? out.write(toFile: v[0], atomically: true, encoding: .utf8)
             return
         }
+        if cmd.hasPrefix("servers:") {                          // servers:<name>,<name> or servers:denied — as if found on the network
+            let v = String(cmd.dropFirst(8))
+            FileServers.shared.pretend(v == "denied" ? [] : v.split(separator: ",").map(String.init), denied: v == "denied")
+            return
+        }
         if cmd.hasPrefix("cancelmenus") { openMenu?.cancelTrackingWithoutAnimation(); NSApp.mainMenu?.cancelTracking(); return }
         if cmd.hasPrefix("snap:") {
             var path = String(cmd.dropFirst(5))

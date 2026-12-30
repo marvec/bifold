@@ -235,6 +235,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         bar.addItem(i)
     }
 
+    /// Not in menuNeedsUpdate, which also runs when AppKit looks for a shortcut.
+    func menuWillOpen(_ menu: NSMenu) { if menu.title == "Volume" { FileServers.shared.start() } }
+
     // Theme menu is rebuilt on open so it always lists current skins / iTerm profiles.
     func menuNeedsUpdate(_ menu: NSMenu) {
         if menu.title == "Volume" { main?.fillVolumes(menu, for: main.activePanel, letters: false); return }

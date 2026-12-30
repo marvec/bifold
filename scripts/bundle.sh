@@ -52,6 +52,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>A program running in Bifold's terminal wants to control another app.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Bifold offers the file servers on your network in the list of volumes. Programs running in its terminal may use the network too.</string>
+  <key>NSBonjourServices</key><array><string>_smb._tcp</string></array>
   <key>NSCameraUsageDescription</key><string>A program running in Bifold's terminal wants to use the camera.</string>
   <key>NSMicrophoneUsageDescription</key><string>A program running in Bifold's terminal wants to use the microphone.</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Martin Večeřa</string>
