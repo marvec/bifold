@@ -338,7 +338,7 @@ final class PanelController: NSViewController {
             self.focus()
         }
         goToButton.isBordered = false
-        goToButton.image = NSImage(systemSymbolName: "pencil", accessibilityDescription: "Go to folder")
+        goToButton.image = NSImage(systemSymbolName: "arrow.turn.down.right", accessibilityDescription: "Go to folder")
         goToButton.target = self
         goToButton.action = #selector(goToFolder)
         goToButton.toolTip = "Go to a folder (⌘L)"
@@ -352,7 +352,8 @@ final class PanelController: NSViewController {
 
         modeControl.segmentCount = ViewMode.allCases.count
         for (i, m) in ViewMode.allCases.enumerated() {
-            modeControl.setLabel(m.icon, forSegment: i)
+            if let s = m.symbol { modeControl.setImage(NSImage(systemSymbolName: s, accessibilityDescription: m.title), forSegment: i) }
+            else { modeControl.setLabel("☰", forSegment: i) }
             modeControl.setToolTip("\(m.title) view (⌘\(i + 1))", forSegment: i)
             modeControl.setWidth(26, forSegment: i)
         }
@@ -625,7 +626,7 @@ final class PanelController: NSViewController {
     }
 
     func updateTabs() {
-        tabBar.tabs = tabs.map { TabBarView.Tab(title: $0.title, icon: $0.mode == .list ? nil : $0.mode.icon, tooltip: $0.path) }
+        tabBar.tabs = tabs.map { TabBarView.Tab(title: $0.title, symbol: $0.mode.symbol, tooltip: $0.path) }
         tabBar.selectedIndex = selectedTab
         tabBar.isActive = isActive
     }

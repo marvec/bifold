@@ -13,7 +13,7 @@ A native two-panel file manager for macOS in the spirit of Midnight Commander an
 - Tabs that remember their folder and view
 - Sortable, resizable, reorderable columns; folder sizes calculated on demand
 - **Open with** in the context menu lists every app that can open the marked files
-- Click any folder in the path above a panel to go there, or the pencil to type a path
+- Click any folder in the path above a panel to go there, or the arrow behind it to type a path
 - Volume switching like drives in DOS; each panel remembers its folder on every volume
 - Network drives in the same list: the connected ones, and the file servers on your network ready to connect
 - A bookmark toolbar and mc's directory hotlist, with number shortcuts

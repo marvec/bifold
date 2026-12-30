@@ -9,7 +9,7 @@ struct Volume {
     let source: String
 
     var symbol: String {
-        switch kind { case .boot: return "internaldrive"; case .local: return "externaldrive"; case .network: return "network" }
+        switch kind { case .boot: return "internaldrive"; case .local: return "externaldrive"; case .network: return "externaldrive.connected.to.line.below" }
     }
     /// "112G free of 466G", as in the status line
     var space: String {

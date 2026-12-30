@@ -131,7 +131,7 @@ extension MainWindowController {
             add(s, #selector(pickServer(_:)), key: i + 1, symbol: "server.rack", (s, p) as (String, PanelController), note: "file server")
         }
         if servers.denied { add("Allow Bifold to Find Servers…", #selector(openLocalNetworkSettings(_:)), key: nil, symbol: "lock") }
-        add(connect, #selector(connectToServer(_:)), key: 0, symbol: "network", p)
+        add(connect, #selector(connectToServer(_:)), key: 0, symbol: "externaldrive.badge.plus", p)
     }
 
     /// The name and a note in small print

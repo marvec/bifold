@@ -2,9 +2,10 @@ import AppKit
 
 /// Compact, skinnable tab strip. Used above each panel and above the terminal.
 final class TabBarView: NSView {
-    struct Tab { var title: String; var icon: String?; var busy: Bool = false; var tooltip: String? }
+    struct Tab { var title: String; var symbol: String?; var busy: Bool = false; var tooltip: String? }
 
     enum Style { case panel, terminal }
+    private static let symbolWidth: CGFloat = 19
 
     var tabs: [Tab] = [] { didSet { needsLayout = true; needsDisplay = true } }
     var selectedIndex = 0 { didSet { needsDisplay = true } }
@@ -42,8 +43,7 @@ final class TabBarView: NSView {
         let h = bounds.height
         let maxW: CGFloat = 200
         for (i, t) in tabs.enumerated() {
-            let label = (t.icon.map { $0 + " " } ?? "") + t.title
-            let w = min(maxW, (label as NSString).size(withAttributes: [.font: i == selectedIndex ? boldFont : font]).width + 34)
+            let w = min(maxW, (t.symbol == nil ? 0 : Self.symbolWidth) + (t.title as NSString).size(withAttributes: [.font: i == selectedIndex ? boldFont : font]).width + 34)
             let r = NSRect(x: x, y: 3, width: w, height: h - 3)
             tabRects.append(r)
             closeRects.append(NSRect(x: r.maxX - 17, y: r.midY - 6, width: 12, height: 12))
@@ -79,14 +79,20 @@ final class TabBarView: NSView {
                 fg.withAlphaComponent(0.07).setFill()
                 NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
             }
-            var label = (t.icon.map { $0 + " " } ?? "") + t.title
+            var label = t.title
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: sel ? boldFont : font,
                 .foregroundColor: sel ? fg : muted,
                 .paragraphStyle: { let ps = NSMutableParagraphStyle(); ps.lineBreakMode = .byTruncatingMiddle; return ps }()
             ]
             if t.busy { label = "● " + label }
-            let textRect = NSRect(x: r.minX + 9, y: r.minY + (r.height - 15) / 2, width: r.width - 30, height: 16)
+            var textRect = NSRect(x: r.minX + 9, y: r.minY + (r.height - 15) / 2, width: r.width - 30, height: 16)
+            if let s = t.symbol, let img = NSImage(systemSymbolName: s, accessibilityDescription: nil)?
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 10.5, weight: sel ? .semibold : .regular).applying(.init(paletteColors: [sel ? fg : muted]))) {
+                img.draw(in: NSRect(x: textRect.minX + (Self.symbolWidth - 4 - img.size.width) / 2, y: r.midY - img.size.height / 2 + 0.5, width: img.size.width, height: img.size.height),
+                         from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+                textRect.origin.x += Self.symbolWidth; textRect.size.width -= Self.symbolWidth
+            }
             (label as NSString).draw(in: textRect, withAttributes: attrs)
             if tabs.count > 1 && (hover == i || sel) {
                 let c = closeRects[i]
