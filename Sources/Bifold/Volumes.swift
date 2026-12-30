@@ -5,6 +5,8 @@ struct Volume {
     enum Kind { case boot, local, network }
     let path: String, name: String, kind: Kind
     let free: UInt64, size: UInt64
+    /// What is mounted: a device, or "//user@server/share"
+    let source: String
 
     var symbol: String {
         switch kind { case .boot: return "internaldrive"; case .local: return "externaldrive"; case .network: return "network" }
@@ -31,7 +33,8 @@ struct Volume {
             if local { _ = statfs(path, &fs) }
             let name = path == "/" ? (try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeNameKey]).volumeName) ?? "/" : (path as NSString).lastPathComponent
             out.append(Volume(path: path, name: name, kind: path == "/" ? .boot : local ? .local : .network,
-                              free: UInt64(fs.f_bavail) * UInt64(fs.f_bsize), size: UInt64(fs.f_blocks) * UInt64(fs.f_bsize)))
+                              free: UInt64(fs.f_bavail) * UInt64(fs.f_bsize), size: UInt64(fs.f_blocks) * UInt64(fs.f_bsize),
+                              source: string(fs.f_mntfromname)))
         }
         return out.sorted { a, b in a.path == "/" || (b.path != "/" && nameCompare(a.name, b.name) == .orderedAscending) }
     }
@@ -67,6 +70,7 @@ extension MainWindowController {
 
     func showVolumes(_ p: PanelController) {
         let m = NSMenu(title: "Volumes")
+        FileServers.shared.start()
         fillVolumes(m, for: p, letters: true)
         popUp(m, at: p)
     }
@@ -78,14 +82,16 @@ extension MainWindowController {
         for (v, k) in zip(volumes, keys) {
             let mi = NSMenuItem(title: v.name, action: #selector(pickVolume(_:)), keyEquivalent: letters ? k : "")
             mi.keyEquivalentModifierMask = []
-            let t = NSMutableAttributedString(string: v.name, attributes: [.font: NSFont.menuFont(ofSize: 0)])
-            t.append(NSAttributedString(string: "   " + v.space, attributes: [.font: NSFont.menuFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor]))
-            mi.attributedTitle = t
+            mi.attributedTitle = volumeTitle(v.name, v.space)
             mi.image = NSImage(systemSymbolName: v.symbol, accessibilityDescription: nil)
             mi.state = v.path == current ? .on : .off
             mi.target = self
             mi.representedObject = (v.path, p) as (String, PanelController)
             m.addItem(mi)
+        }
+        fillServers(m, for: p, letters: letters)
+        FileServers.shared.onChange = { [weak self, weak m, weak p] in
+            if let self, let m, let p { self.fillServers(m, for: p, letters: letters) }
         }
     }
 
