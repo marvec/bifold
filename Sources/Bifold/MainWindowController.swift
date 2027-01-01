@@ -25,9 +25,9 @@ final class MainWindow: NSWindow {
 }
 
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitViewDelegate, PanelDelegate, TerminalAreaDelegate {
-    /// Closing the window quits, so it asks first while files are being copied.
+    /// Closing the window quits, so it asks first while files are being copied or edited.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        if FileJob.active.isEmpty { return true }
+        if FileJob.active.isEmpty, Editor.unsaved.isEmpty { return true }
         NSApp.terminate(nil); return false
     }
 
@@ -121,6 +121,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         keyBar.onJobs = { [weak self] in self?.showJobs(nil) }
 
         bookmarkBar.main = self
+        Editor.main = self
         bookmarkBarHeight = bookmarkBar.heightAnchor.constraint(equalToConstant: 0)
 
         for v in [bookmarkBar, mainSplit, keyBar] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(v) }
@@ -579,7 +580,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         case 1: showHelp(nil)
         case 2: showUserMenu()
         case 3: viewFile(nil)
-        case 4: editFile(nil)
+        case 4: edit(builtin: Editor.isDefault != shift)
         case 5: copyFiles(nil)
         case 6: if shift { renameInPlace(nil) } else { moveFiles(nil) }
         case 7: makeDirectory(nil)
@@ -667,9 +668,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         QuickLookCoordinator.shared.show(urls: activePanel.targets.map { $0.url }, current: it.url)
     }
 
-    // F4 — opens $EDITOR in the terminal, giving it the bigger half until you return to the prompt
-    @objc func editFile(_ sender: Any?) {
+    // F4 — the built-in editor, or $EDITOR in the terminal, which gets the bigger half until you return to the prompt. ⇧F4 is the other one
+    @objc func editFile(_ sender: Any?) { edit(builtin: Editor.isDefault) }
+    private func edit(builtin: Bool) {
         guard let it = activePanel.cursorItem, !it.isParent else { return }
+        if builtin { if !it.isDirectory { Editor.edit(it.url) } else { NSSound.beep() }; return }
         if it.isDirectory && !it.isPackage { return }
         guard let s = terminal.current, s.isAtPrompt else { NSWorkspace.shared.open(it.url); return }
         if commandLineDirty { sendToShell("\u{15}"); commandLineDirty = false }
@@ -747,6 +750,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
 
     @objc private func editUserMenu(_ sender: Any?) {
         let u = UserMenu.ensureFile()
+        if Editor.isDefault { Editor.edit(u); return }
         if let s = terminal.current, s.isAtPrompt {
             if appState.largePanels { togglePanelSize(); restoreLayoutAfterCommand = true }
             s.type(" ${VISUAL:-${EDITOR:-vi}} \(shellQuote(u.path))\r")
@@ -755,7 +759,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     }
 
     // F9 — the menu bar as a pull-down at the active panel
-    func showPullDownMenu() {
+    func showPullDownMenu(in view: NSView? = nil) {
         guard let main = NSApp.mainMenu else { return }
         let m = NSMenu(title: "Menu")
         for item in main.items.dropFirst() {
@@ -765,7 +769,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             mi.submenu = sub.copy() as? NSMenu
             m.addItem(mi)
         }
-        popUp(m, at: activePanel)
+        if let v = view { m.popUp(positioning: nil, at: NSPoint(x: 12, y: v.isFlipped ? 12 : v.bounds.height - 12), in: v) } else { popUp(m, at: activePanel) }
     }
 
     /// Menus filled when they open are empty until then, and so would be their copy.
@@ -871,12 +875,13 @@ final class FunctionKeyBar: NSView {
         super.init(frame: frame)
         NotificationCenter.default.addObserver(forName: .jobsChanged, object: nil, queue: .main) { [weak self] _ in
             let b = FileJob.active.filter { $0.inBackground }
+            guard self?.onJobs != nil else { return }          // the editor's bar has no room for them
             self?.jobs = b.isEmpty ? "" : (b.count == 1 ? b[0].summary : "\(b.count) background jobs")
         }
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    let labels = ["Help", "Menu", "View", "Edit", "Copy", "RenMov", "Mkdir", "Delete", "PullDn", "Quit"]
+    var labels = ["Help", "Menu", "View", "Edit", "Copy", "RenMov", "Mkdir", "Delete", "PullDn", "Quit"]
     override var isFlipped: Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {

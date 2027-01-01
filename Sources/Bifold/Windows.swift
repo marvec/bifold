@@ -70,12 +70,22 @@ final class HelpWindow: NSWindowController {
       drag to reorder, drop a folder to add it
 
     FUNCTION KEYS
-      F1 help   F2 user menu   F3 view (Quick Look)   F4 edit ($EDITOR)
+      F1 help   F2 user menu   F3 view (Quick Look)
+      F4 edit (⇧F4 the other way: in $EDITOR in the terminal; Settings swaps them)
       F5 copy   F6 move/rename (⇧F6 rename in place)   F7 mkdir
       F8 trash (⇧F8 delete permanently)   F9 pull-down menu   F10 quit
       ⌃X S / ⌃X V      symbolic link / relative symbolic link       ⌃X L  hard link
       ⌃X ⌃S            edit a symbolic link      ⌃X C  permissions and owner
       ⌃X J             background jobs
+
+    EDITOR (F4)
+      F2, ⌘S save     F3 side preview of Markdown / HTML     F4 hex     F5, ⌘L go to line / offset
+      F6 soft wrap    F7, ⌘F search     F8, ⌥⌘F replace      ⌘G ⌘⇧G next / previous match
+      Esc, F10, ⌘W    close (asks when there are changes)    ⌘+ ⌘- ⌘0  font size
+      ⇧ + cursor keys, Home, End, PgUp, PgDn  select         ⌘C ⌘X ⌘V ⌘A ⌘Z ⌘⇧Z
+      Tab / ⇧Tab      indent / unindent the selected lines   Home End  line      ⌘↑ ⌘↓  whole file
+      Hex: type over the bytes; Tab switches between the digits and the characters;
+      copying and pasting follow that side. Files over 32 MB open in hex.
 
     DIALOGS
       Tab ⇧Tab ↑ ↓     next / previous control (← → within a row)
@@ -122,6 +132,7 @@ final class SettingsWindow: NSWindowController {
     private let termPopup = NSPopUpButton()
     private let syncBox = NSButton(checkboxWithTitle: "Shell follows the active panel's directory", target: nil, action: nil)
     private let followBox = NSButton(checkboxWithTitle: "Active panel follows `cd` in the shell", target: nil, action: nil)
+    private let editorBox = NSButton(checkboxWithTitle: "F4 opens the built-in editor instead of $EDITOR", target: nil, action: nil)
     private let updateBox = NSButton(checkboxWithTitle: "Check for updates automatically", target: nil, action: nil)
 
     init() {
@@ -135,6 +146,7 @@ final class SettingsWindow: NSWindowController {
             [label("Terminal colours"), termPopup],
             [NSGridCell.emptyContentView, syncBox],
             [NSGridCell.emptyContentView, followBox],
+            [NSGridCell.emptyContentView, editorBox],
             [NSGridCell.emptyContentView, updateBox],
         ])
         grid.rowSpacing = 10
@@ -153,8 +165,9 @@ final class SettingsWindow: NSWindowController {
         for p in [modePopup, darkPopup, lightPopup, termPopup] { p.target = self; p.action = #selector(changed(_:)); p.widthAnchor.constraint(equalToConstant: 320).isActive = true }
         syncBox.target = self; syncBox.action = #selector(changed(_:))
         followBox.target = self; followBox.action = #selector(changed(_:))
+        editorBox.target = self; editorBox.action = #selector(changed(_:))
         updateBox.target = self; updateBox.action = #selector(changed(_:))
-        w.setContentSize(stack.fittingSize)
+        w.setContentSize(NSSize(width: max(stack.fittingSize.width, grid.fittingSize.width + 40), height: stack.fittingSize.height))
         w.center()
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -175,6 +188,7 @@ final class SettingsWindow: NSWindowController {
         if let t = tm.terminalProfileName { termPopup.selectItem(withTitle: t) } else { termPopup.selectItem(at: 0) }
         syncBox.state = UserDefaults.standard.object(forKey: "syncShell") as? Bool ?? true ? .on : .off
         followBox.state = UserDefaults.standard.object(forKey: "followShell") as? Bool ?? true ? .on : .off
+        editorBox.state = Editor.isDefault ? .on : .off
         updateBox.state = Updates.automatic ? .on : .off
     }
 
@@ -186,6 +200,7 @@ final class SettingsWindow: NSWindowController {
         if (s as AnyObject?) === termPopup { tm.terminalProfileName = termPopup.indexOfSelectedItem == 0 ? nil : termPopup.titleOfSelectedItem }
         UserDefaults.standard.set(syncBox.state == .on, forKey: "syncShell")
         UserDefaults.standard.set(followBox.state == .on, forKey: "followShell")
+        if (s as AnyObject?) === editorBox { Editor.isDefault = editorBox.state == .on }
         if (s as AnyObject?) === updateBox { Updates.automatic = updateBox.state == .on }
     }
 

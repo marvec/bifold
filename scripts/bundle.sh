@@ -35,6 +35,7 @@ cp Resources/AppIcon.icns Resources/Icon/Bifold-Light.png Resources/Icon/Bifold-
 # the licences ask to be shipped with the program
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp "$(ls -d .build/checkouts/SwiftTerm .build/universal-arm64/checkouts/SwiftTerm 2>/dev/null | head -1)/LICENSE" "$APP/Contents/Resources/SwiftTerm-LICENSE.txt"
+cp "$(ls -d .build/checkouts/swift-cmark .build/universal-arm64/checkouts/swift-cmark 2>/dev/null | head -1)/COPYING" "$APP/Contents/Resources/cmark-gfm-LICENSE.txt"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

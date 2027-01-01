@@ -27,6 +27,13 @@ A native two-panel file manager for macOS in the spirit of Midnight Commander an
 - An existing file is replaced only once its new version is complete
 - Symbolic and hard links, permissions and owner
 
+**Editor**
+- `F4` opens a built-in editor in the skin's monospaced font, with syntax colours for more than 30 languages, soft wrap, line numbers, and find and replace
+- Hex mode for any file, whatever its size: type over the digits or the characters
+- Markdown and HTML show beside the text as you type. The preview runs no scripts
+- Files keep their encoding, line ends and permissions. Files inside archives can be edited too
+- Prefer `$EDITOR`? `⇧F4` opens it in the terminal, and Settings can make that the default
+
 **Terminal**
 - Runs zsh with your own startup files, prompt and completion
 - Tabs; the active panel and the shell follow each other's directory
@@ -76,7 +83,7 @@ Press `F1` in the app for the complete list.
 | `Insert`, `⌃T`, `⇧↑` `⇧↓` | Mark files |
 | `+` `-` `*` | Select group, unselect group, invert marks |
 | `F2` | User menu |
-| `F3` / `F4` | View / edit in `$EDITOR` |
+| `F3` / `F4` / `⇧F4` | View / edit / edit in `$EDITOR` |
 | `F5` / `F6` / `⇧F6` | Copy / move / rename |
 | `F7` | Create directory |
 | `F8` / `⇧F8` | Move to Trash / delete permanently |
@@ -95,6 +102,8 @@ Press `F1` in the app for the complete list.
 | `⌘J` | Focus the terminal or the panels |
 | `⌘1` … `⌘4` | List, tree, icons, preview |
 | `⌘T` / `⌘⇧T` | New panel tab / new terminal tab |
+
+In the editor: `F2` saves, `F3` shows or hides the preview, `F4` switches to hex, `F5` goes to a line, `F6` switches soft wrap, `F7` and `F8` find and replace, and `Esc` closes. `⇧` with the cursor keys selects.
 
 In dialogs: `Tab` and the arrows move, `Space` toggles, `Enter` confirms, `Esc` cancels. An underlined letter jumps to its control; in a text field, hold `⌘` or `⌥`. `⌥Tab` completes a path and `⌥↑` recalls earlier entries.
 
@@ -117,7 +126,7 @@ The project uses git-flow: work happens on `develop`, and `main` holds releases.
 
 ## Credits
 
-The terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) by Miguel de Icaza. The website is set in [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type.
+The terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) by Miguel de Icaza. The editor's Markdown preview uses [cmark-gfm](https://github.com/swiftlang/swift-cmark). The website is set in [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type.
 
 If Bifold saves you time, you can [buy me a coffee](https://buymeacoffee.com/marvec).
 

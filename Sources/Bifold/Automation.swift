@@ -19,6 +19,7 @@ enum Automation {
     static func install(main: MainWindowController) {
         guard enabled else { return }
         About.open = { try? $0.absoluteString.write(toFile: "/tmp/bifold-opened.txt", atomically: true, encoding: .utf8) }
+        EditorTextView.clipboard = NSPasteboard(name: NSPasteboard.Name("cz.vecera.bifold.test"))
         NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { n in
             if let m = n.object as? NSMenu, m !== NSApp.mainMenu { openMenu = m }
         }
@@ -33,6 +34,12 @@ enum Automation {
         var s = w.attachedSheet
         while let n = s?.attachedSheet { s = n }
         return s
+    }
+
+    /// Where keys go: the editor used last when there is one.
+    private static func target(_ w: NSWindow) -> NSWindow {
+        if let e = Editor.front?.window, e.isVisible { return topSheet(e) ?? e }
+        return topSheet(w) ?? NSApp.keyWindow ?? w
     }
 
     static func handle(_ cmd: String, main: MainWindowController) {
@@ -109,6 +116,14 @@ enum Automation {
             FileServers.shared.pretend(v == "denied" ? [] : v.split(separator: ",").map(String.init), denied: v == "denied")
             return
         }
+        if cmd.hasPrefix("editor:") {                           // editor:<outfile> — its state; editor:<outfile>|<js> — a question to the preview
+            let v = cmd.dropFirst(7).split(separator: "|", maxSplits: 1).map(String.init)
+            func write(_ s: String) { try? s.write(toFile: v[0], atomically: true, encoding: .utf8) }
+            guard let e = Editor.front else { write("no editor"); return }
+            if v.count > 1 { e.evaluatePreview(v[1], write) } else { write("open=\(Editor.open.count) " + e.debugDump()) }
+            return
+        }
+        if cmd.hasPrefix("send:") { target(w).firstResponder?.tryToPerform(Selector(String(cmd.dropFirst(5))), with: nil); return }
         if cmd.hasPrefix("cancelmenus") { openMenu?.cancelTrackingWithoutAnimation(); NSApp.mainMenu?.cancelTracking(); return }
         if cmd.hasPrefix("snap:") {
             var path = String(cmd.dropFirst(5))
@@ -124,7 +139,7 @@ enum Automation {
             let fn = unsafeBitCast(sym, to: Fn.self)
             // kCGWindowListOptionIncludingWindow = 8, kCGWindowImageBoundsIgnoreFraming = 1
             // capture the main window, or the sheet/panel on top of it when there is one
-            let target = named ?? (topSheet(w) ?? NSApp.keyWindow ?? w)
+            let target = named ?? target(w)
             guard let img = fn(.null, 8, UInt32(target.windowNumber), 1)?.takeRetainedValue() else { return }
             let rep = NSBitmapImageRep(cgImage: img)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
@@ -138,15 +153,15 @@ enum Automation {
             if parts[2].contains("s") { flags.insert(.shift) }
             var chars = parts[1]
             if let fk = fnChars[code] { chars = String(Character(UnicodeScalar(fk)!)); flags.insert(.function) }
-            post(code: code, chars: chars, flags: flags, window: topSheet(w) ?? NSApp.keyWindow ?? w)
+            post(code: code, chars: chars, flags: flags, window: target(w))
         } else if cmd.hasPrefix("text:") {
-            for ch in cmd.dropFirst(5) { post(code: 0, chars: String(ch), flags: [], window: topSheet(w) ?? NSApp.keyWindow ?? w) }
+            for ch in cmd.dropFirst(5) { post(code: 0, chars: String(ch), flags: [], window: target(w)) }
         } else if cmd.hasPrefix("settext:") {
-            let win = topSheet(w) ?? NSApp.keyWindow ?? w
+            let win = target(w)
             if let ed = win.firstResponder as? NSTextView { ed.selectAll(nil); ed.insertText(String(cmd.dropFirst(8)), replacementRange: ed.selectedRange()) }
         } else if cmd.hasPrefix("click:") {
             let title = String(cmd.dropFirst(6))
-            let win = topSheet(w) ?? NSApp.keyWindow ?? w
+            let win = target(w)
             func find(_ v: NSView) -> NSButton? {
                 if let b = v as? NSButton, b.title == title { return b }
                 for s in v.subviews { if let b = find(s) { return b } }
@@ -165,7 +180,7 @@ enum Automation {
             }
             if let mm = NSApp.mainMenu, let (m, i) = find(mm), let a = m.items[i].action {
                 let it = m.items[i]
-                if !NSApp.sendAction(a, to: it.target ?? main, from: it) { _ = NSApp.sendAction(a, to: NSApp.delegate, from: it) }
+                if !NSApp.sendAction(a, to: it.target ?? (main.responds(to: a) ? main as AnyObject : NSApp), from: it) { _ = NSApp.sendAction(a, to: NSApp.delegate, from: it) }
             }
         } else if cmd.hasPrefix("theme:") {
             // theme:dark | theme:light | theme:system | theme:darkskin=<name> | theme:lightskin=<name>
@@ -262,6 +277,8 @@ enum Automation {
             if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
                                         windowNumber: window.windowNumber, context: nil, characters: c, charactersIgnoringModifiers: ign,
                                         isARepeat: false, keyCode: code) {
+                // ⌘ keys go through the active app's key window, and the test app is never active: ask the editor itself
+                if type == .keyDown, flags.contains(.command), window is EditorWindow, window.performKeyEquivalent(with: e) { continue }
                 NSApp.postEvent(e, atStart: false)
             }
         }
