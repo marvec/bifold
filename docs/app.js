@@ -163,7 +163,7 @@ $('.strips').addEventListener('click', e => {
   show(skin === n ? null : n);
 });
 
-// The bar at the bottom: 1 to 7, as in the app
+// The bar at the bottom: 1 to 8, as in the app
 const links = $$('.fbar a'), parts = links.map(a => $(a.hash));
 addEventListener('keydown', e => {
   if (e.target.matches('input')) return;
