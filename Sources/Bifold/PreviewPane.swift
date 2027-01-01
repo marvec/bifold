@@ -21,7 +21,8 @@ final class PreviewPane: NSView {
     weak var panel: PanelController?
 
     private let textScroll = NSScrollView()
-    private let textView = PreviewTextView()
+    // TextKit 1: TextKit 2 takes seconds to draw one very long line, such as a minified script
+    private let textView = PreviewTextView(usingTextLayoutManager: false)
     private let imageView = NSImageView()
     private let message = NSTextField(labelWithString: "")
     private var quickLook: QLPreviewView?
@@ -37,6 +38,7 @@ final class PreviewPane: NSView {
         wantsLayer = true
 
         textView.pane = self
+        textView.layoutManager?.allowsNonContiguousLayout = true
         textView.isEditable = false
         textView.isSelectable = true
         textView.isRichText = false

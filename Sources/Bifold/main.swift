@@ -37,6 +37,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     /// Quitting while files are being copied asks first, then stops the jobs cleanly (no partial files stay behind).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if !Editor.unsaved.isEmpty {
+            guard !askingToQuit else { return .terminateCancel }
+            askingToQuit = true
+            Editor.settleAll { ok in
+                self.askingToQuit = false
+                if ok { NSApp.terminate(nil) } else { Updates.forgetPending() }
+            }
+            return .terminateCancel
+        }
         guard !FileJob.active.isEmpty else { return Updates.installPending(on: main.window) ? .terminateNow : .terminateCancel }
         guard !askingToQuit else { return .terminateCancel }
         askingToQuit = true
@@ -131,6 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         file.addItem(openWithItem)
         file.addItem(item("View  (F3)", #selector(MainWindowController.viewFile(_:)), "y"))
         file.addItem(item("Edit  (F4)", #selector(MainWindowController.editFile(_:)), "e"))
+        file.addItem(item("Save", #selector(Editor.saveDocument(_:)), "s"))
         file.addItem(item("Copy  (F5)", #selector(MainWindowController.copyFiles(_:))))
         file.addItem(item("Move / Rename  (F6)", #selector(MainWindowController.moveFiles(_:))))
         file.addItem(item("Rename in Place  (⇧F6)", #selector(MainWindowController.renameInPlace(_:))))
@@ -152,10 +162,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         // Edit
         let edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(item("Redo", Selector(("redo:")), "z", [.command, .shift]))
         edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
         edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(.separator())
+        for (title, action, key, mods) in [("Find…", NSTextFinder.Action.showFindInterface, "f", NSEvent.ModifierFlags.command), ("Find and Replace…", .showReplaceInterface, "f", [.command, .option]),
+                                           ("Find Next", .nextMatch, "g", .command), ("Find Previous", .previousMatch, "g", [.command, .shift])] {
+            edit.addItem(item(title, #selector(NSResponder.performTextFinderAction(_:)), key, mods, tag: action.rawValue))
+        }
         edit.addItem(.separator())
         edit.addItem(item("Select Group…  (+)", #selector(MainWindowController.selectGroupMenu(_:))))
         edit.addItem(item("Unselect Group…  (-)", #selector(MainWindowController.unselectGroupMenu(_:))))
@@ -192,6 +208,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         view.addItem(.separator())
         view.addItem(item("Shell Follows Panel", #selector(MainWindowController.toggleSyncShell(_:))))
         view.addItem(item("Panel Follows Shell", #selector(MainWindowController.toggleFollowShell(_:))))
+        view.addItem(.separator())
+        let editor = NSMenu(title: "Editor")
+        editor.addItem(item("Side Preview  (F3)", #selector(Editor.toggleSidePreview(_:))))
+        editor.addItem(item("Hex  (F4)", #selector(Editor.toggleHex(_:))))
+        editor.addItem(item("Go to Line…  (F5)", #selector(Editor.goToLine(_:))))
+        editor.addItem(item("Soft Wrap  (F6)", #selector(Editor.toggleWrap(_:))))
+        let editorItem = NSMenuItem(title: "Editor", action: nil, keyEquivalent: ""); editorItem.submenu = editor
+        view.addItem(editorItem)
         add(bar, view)
 
         // Go
